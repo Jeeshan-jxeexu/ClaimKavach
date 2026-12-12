@@ -49,7 +49,90 @@ LABELS: dict[str, dict[str, str]] = {
     "ask_desk": {"en": "Ask the billing desk", "kn": "ಬಿಲ್ಲಿಂಗ್ ಡೆಸ್ಕ್‌ನಲ್ಲಿ ಕೇಳಿ", "hi": "बिलिंग डेस्क से पूछें"},
     "documents": {"en": "Documents to collect", "kn": "ಪಡೆದುಕೊಳ್ಳಬೇಕಾದ ದಾಖಲೆಗಳು", "hi": "ये दस्तावेज़ ले लें"},
     "your_result": {"en": "Your result", "kn": "ನಿಮ್ಮ ಫಲಿತಾಂಶ", "hi": "आपका नतीजा"},
-    "tap_to_listen": {"en": "Tap to listen", "kn": "ಕೇಳಲು ಒತ್ತಿ", "hi": "सुनने के लिए दबाएँ"},
+    "tap_to_listen": {"en": "Listen in English", "kn": "ಕನ್ನಡದಲ್ಲಿ ಕೇಳಿ", "hi": "हिंदी में सुनें"},
+    # Page labels
+    "tab_room": {"en": "Choose a room", "kn": "ಕೋಣೆ ಆಯ್ಕೆ", "hi": "कमरा चुनें"},
+    "tab_bill": {"en": "Check my bill", "kn": "ನನ್ನ ಬಿಲ್ ಪರಿಶೀಲಿಸಿ", "hi": "मेरा बिल जाँचें"},
+    "tab_policy": {"en": "My policy", "kn": "ನನ್ನ ಪಾಲಿಸಿ", "hi": "मेरी पॉलिसी"},
+    "room_price_list": {"en": "Room price list", "kn": "ಕೋಣೆ ದರ ಪಟ್ಟಿ", "hi": "कमरों की रेट सूची"},
+    "hospital_bill": {"en": "Hospital bill", "kn": "ಆಸ್ಪತ್ರೆ ಬಿಲ್", "hi": "अस्पताल का बिल"},
+    "use_sample": {"en": "Use sample", "kn": "ಮಾದರಿ ಬಳಸಿ", "hi": "नमूना लें"},
+    "upload": {"en": "Upload", "kn": "ಅಪ್‌ಲೋಡ್", "hi": "अपलोड करें"},
+    "sample_or_upload": {"en": "Use the sample, or upload a clear phone photo.",
+                         "kn": "ಮಾದರಿ ಬಳಸಿ, ಅಥವಾ ಸ್ಪಷ್ಟ ಫೋನ್ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
+                         "hi": "नमूना लें, या फ़ोन से खींची साफ़ फ़ोटो अपलोड करें।"},
+    "privacy": {"en": "Privacy", "kn": "ಗೌಪ್ಯತೆ", "hi": "गोपनीयता"},
+    "privacy_text": {"en": "Name, phone, Aadhaar and ID numbers are blacked out on this computer before anything "
+                           "is sent to Gemini.",
+                     "kn": "Gemini ಗೆ ಏನನ್ನೂ ಕಳುಹಿಸುವ ಮೊದಲು ಹೆಸರು, ಫೋನ್, ಆಧಾರ್ ಮತ್ತು ಐಡಿ ಸಂಖ್ಯೆಗಳನ್ನು ಈ "
+                           "ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲೇ ಮರೆಮಾಡಲಾಗುತ್ತದೆ.",
+                     "hi": "Gemini को कुछ भी भेजने से पहले नाम, फ़ोन, आधार और आईडी नंबर इसी कंप्यूटर पर "
+                           "छिपा दिए जाते हैं।"},
+    "see_privacy": {"en": "See what Gemini sees (privacy)", "kn": "Gemini ಗೆ ಏನು ಕಾಣುತ್ತದೆ ನೋಡಿ (ಗೌಪ್ಯತೆ)",
+                    "hi": "देखें Gemini को क्या दिखता है (गोपनीयता)"},
+    "check_rooms": {"en": "Check all rooms →", "kn": "ಎಲ್ಲಾ ಕೋಣೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ →", "hi": "सभी कमरे जाँचें →"},
+    "check_bill": {"en": "Check this bill →", "kn": "ಈ ಬಿಲ್ ಪರಿಶೀಲಿಸಿ →", "hi": "यह बिल जाँचें →"},
+    "days": {"en": "Days", "kn": "ದಿನಗಳು", "hi": "दिन"},
+    "days_unit": {"en": "days", "kn": "ದಿನಗಳು", "hi": "दिन"},
+    "doctor": {"en": "Doctor, OT, nursing (₹)", "kn": "ವೈದ್ಯರು, ಒಟಿ, ನರ್ಸಿಂಗ್ (₹)", "hi": "डॉक्टर, ओटी, नर्सिंग (₹)"},
+    "meds": {"en": "Medicines, tests (₹)", "kn": "ಔಷಧಿ, ಪರೀಕ್ಷೆಗಳು (₹)", "hi": "दवाइयाँ, जाँचें (₹)"},
+    "estimate": {"en": "hospital estimate", "kn": "ಆಸ್ಪತ್ರೆಯ ಅಂದಾಜು", "hi": "अस्पताल का अनुमान"},
+    "wait_rooms": {"en": "Your result will appear here after you press “Check all rooms →”.",
+                   "kn": "“ಎಲ್ಲಾ ಕೋಣೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ →” ಒತ್ತಿದ ನಂತರ ನಿಮ್ಮ ಫಲಿತಾಂಶ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
+                   "hi": "“सभी कमरे जाँचें →” दबाने के बाद आपका नतीजा यहाँ दिखेगा।"},
+    "wait_bill": {"en": "Your result will appear here after you press “Check this bill →”.",
+                  "kn": "“ಈ ಬಿಲ್ ಪರಿಶೀಲಿಸಿ →” ಒತ್ತಿದ ನಂತರ ನಿಮ್ಮ ಫಲಿತಾಂಶ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
+                  "hi": "“यह बिल जाँचें →” दबाने के बाद आपका नतीजा यहाँ दिखेगा।"},
+    "inputs_changed": {"en": "Inputs changed — press Check again.", "kn": "ವಿವರಗಳು ಬದಲಾಗಿವೆ — ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ ಒತ್ತಿ.",
+                       "hi": "जानकारी बदल गई है — फिर से जाँचें दबाएँ।"},
+    "tick": {"en": "Tick each one as you ask it.", "kn": "ಕೇಳಿದಂತೆ ಪ್ರತಿಯೊಂದನ್ನು ಟಿಕ್ ಮಾಡಿ.",
+             "hi": "पूछते जाएँ और हर सवाल पर टिक करें।"},
+    "no_docs": {"en": "No missing documents listed on this bill.", "kn": "ಈ ಬಿಲ್‌ನಲ್ಲಿ ಯಾವುದೇ ಬಾಕಿ ದಾಖಲೆಗಳಿಲ್ಲ.",
+                "hi": "इस बिल में कोई बाकी दस्तावेज़ नहीं लिखा है।"},
+    "sum_insured": {"en": "Sum insured", "kn": "ವಿಮಾ ಮೊತ್ತ", "hi": "बीमा राशि"},
+    "room_rent": {"en": "Room rent", "kn": "ಕೋಣೆ ಬಾಡಿಗೆ", "hi": "कमरे का किराया"},
+    "icu": {"en": "ICU", "kn": "ಐಸಿಯು", "hi": "आईसीयू"},
+    "copay": {"en": "Co-pay", "kn": "ಸಹ-ಪಾವತಿ", "hi": "को-पे"},
+    "change_si": {"en": "Change it in the left panel", "kn": "ಎಡ ಫಲಕದಲ್ಲಿ ಬದಲಾಯಿಸಿ", "hi": "बाएँ पैनल में बदलें"},
+    "of_every_claim": {"en": "of every claim", "kn": "ಪ್ರತಿ ಕ್ಲೈಮ್‌ನಲ್ಲಿ", "hi": "हर क्लेम पर"},
+    "no_copay": {"en": "No co-pay", "kn": "ಸಹ-ಪಾವತಿ ಇಲ್ಲ", "hi": "कोई को-पे नहीं"},
+    "pct_si_day": {"en": "{p}% of sum insured a day", "kn": "ವಿಮಾ ಮೊತ್ತದ {p}% ದಿನಕ್ಕೆ",
+                   "hi": "बीमा राशि का {p}% प्रति दिन"},
+    "pct_si_capped": {"en": "{p}% of sum insured = {rate} a day, capped at {cap}",
+                      "kn": "ವಿಮಾ ಮೊತ್ತದ {p}% = ದಿನಕ್ಕೆ {rate}, ಗರಿಷ್ಠ {cap}",
+                      "hi": "बीमा राशि का {p}% = {rate} प्रति दिन, अधिकतम {cap}"},
+    "fixed_day": {"en": "Fixed amount a day", "kn": "ದಿನಕ್ಕೆ ನಿಗದಿತ ಮೊತ್ತ", "hi": "प्रति दिन तय राशि"},
+    "room_type": {"en": "Room type allowed", "kn": "ಅನುಮತಿಸಿದ ಕೋಣೆಯ ಪ್ರಕಾರ", "hi": "अनुमत कमरे का प्रकार"},
+    "no_limit": {"en": "No limit", "kn": "ಮಿತಿ ಇಲ್ಲ", "hi": "कोई सीमा नहीं"},
+    "any_room": {"en": "Any room is paid", "kn": "ಯಾವುದೇ ಕೋಣೆಗೆ ಪಾವತಿ", "hi": "कोई भी कमरा मान्य"},
+    "not_cut_head": {"en": "Not cut by room deduction", "kn": "ಕೋಣೆ ಕಡಿತದಿಂದ ಕಡಿತವಾಗದವು",
+                     "hi": "कमरे की कटौती से नहीं कटते"},
+    "not_cut_help": {"en": "Paid in full even if you choose a costlier room.",
+                     "kn": "ದುಬಾರಿ ಕೋಣೆ ಆರಿಸಿದರೂ ಪೂರ್ತಿ ಪಾವತಿ.", "hi": "महंगा कमरा लेने पर भी पूरा भुगतान।"},
+    "cut_head": {"en": "Cut if the room costs more than the limit", "kn": "ಕೋಣೆ ಮಿತಿಗಿಂತ ದುಬಾರಿಯಾದರೆ ಕಡಿತ",
+                 "hi": "कमरा सीमा से महंगा हो तो कटौती"},
+    "waiting": {"en": "Waiting periods", "kn": "ಕಾಯುವ ಅವಧಿಗಳು", "hi": "प्रतीक्षा अवधि"},
+    "sub_limits": {"en": "Limits for specific treatments", "kn": "ನಿರ್ದಿಷ್ಟ ಚಿಕಿತ್ಸೆಗಳ ಮಿತಿಗಳು",
+                   "hi": "खास इलाज की सीमाएँ"},
+    "policy_words": {"en": "The exact policy words", "kn": "ಪಾಲಿಸಿಯ ನಿಖರ ಪದಗಳು", "hi": "पॉलिसी के असली शब्द"},
+    # Quick summary (our own words, built from engine numbers; used when Gemini has no answer)
+    "qs_choose": {"en": "Choose {room}.", "kn": "{room} ಆಯ್ಕೆ ಮಾಡಿ.", "hi": "{room} चुनें।"},
+    "qs_costs_more": {"en": "{room} would cost you {amount} more.",
+                      "kn": "{room} ನಿಮಗೆ {amount} ಹೆಚ್ಚು ವೆಚ್ಚವಾಗುತ್ತದೆ.",
+                      "hi": "{room} लेने पर आपको {amount} ज़्यादा देने पड़ेंगे।"},
+    "qs_limit": {"en": "Your policy pays room rent up to {rate} a day. A costlier room also makes the insurer "
+                       "cut doctor, operation and nursing charges.",
+                 "kn": "ನಿಮ್ಮ ಪಾಲಿಸಿ ದಿನಕ್ಕೆ {rate} ವರೆಗೆ ಕೋಣೆ ಬಾಡಿಗೆ ಪಾವತಿಸುತ್ತದೆ. ಇದಕ್ಕಿಂತ ದುಬಾರಿ ಕೋಣೆ "
+                       "ತೆಗೆದುಕೊಂಡರೆ ವೈದ್ಯರು, ಶಸ್ತ್ರಚಿಕಿತ್ಸೆ ಮತ್ತು ನರ್ಸಿಂಗ್ ಶುಲ್ಕಗಳಲ್ಲೂ ಕಡಿತವಾಗುತ್ತದೆ.",
+                 "hi": "आपकी पॉलिसी कमरे का किराया {rate} प्रति दिन तक देती है। इससे महंगा कमरा लेने पर "
+                       "डॉक्टर, ऑपरेशन और नर्सिंग के खर्च में भी कटौती होती है।"},
+    "qs_no_limit": {"en": "Your policy has no room rent limit.", "kn": "ನಿಮ್ಮ ಪಾಲಿಸಿಯಲ್ಲಿ ಕೋಣೆ ಬಾಡಿಗೆಗೆ ಮಿತಿ ಇಲ್ಲ.",
+                    "hi": "आपकी पॉलिसी में कमरे के किराए की कोई सीमा नहीं है।"},
+    "qs_bill_head": {"en": "{risk} of your {total} bill may be cut.", "kn": "ನಿಮ್ಮ {total} ಬಿಲ್‌ನಲ್ಲಿ {risk} ಕಡಿತವಾಗಬಹುದು.",
+                     "hi": "आपके {total} के बिल में से {risk} कट सकते हैं।"},
+    "qs_biggest": {"en": "Biggest cuts:", "kn": "ದೊಡ್ಡ ಕಡಿತಗಳು:", "hi": "सबसे बड़ी कटौतियाँ:"},
+    "qs_pays": {"en": "The insurer will likely pay {amount}.", "kn": "ವಿಮಾ ಕಂಪನಿ ಬಹುಶಃ {amount} ಪಾವತಿಸುತ್ತದೆ.",
+                "hi": "बीमा कंपनी शायद {amount} देगी।"},
 }
 
 
@@ -87,7 +170,17 @@ PAGE_CSS = f"""
   100% {{ transform: translate(-4%, 5%) rotate(-8deg) scale(1.05); }}
 }}
 @media (prefers-reduced-motion: reduce) {{ .stApp::before {{ animation: none; }} }}
-[data-testid="stAppViewContainer"] {{ position: relative; z-index: 1; background: transparent; }}
+/* Scrolling: the view is one screen tall; the main area and the sidebar each scroll on their own. */
+[data-testid="stAppViewContainer"] {{ z-index: 1; background: transparent; height: 100vh; }}
+[data-testid="stMain"] {{ overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }}
+[data-testid="stSidebarContent"] {{ height: 100vh; overflow-y: auto; scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.25) transparent; }}
+[data-testid="stMain"]::-webkit-scrollbar, [data-testid="stSidebarContent"]::-webkit-scrollbar {{ width: 8px; }}
+[data-testid="stMain"]::-webkit-scrollbar-thumb, [data-testid="stSidebarContent"]::-webkit-scrollbar-thumb {{
+  background: rgba(255,255,255,.25); border-radius: 4px; }}
+[data-testid="stMain"]::-webkit-scrollbar-track, [data-testid="stSidebarContent"]::-webkit-scrollbar-track {{
+  background: transparent; }}
+[class*="st-key-ck_scroll"] {{ display: none !important; }}   /* the one-shot scroll script takes no space */
 [data-testid="stHeader"] {{ z-index: 2; background: transparent; }}  /* keep it an overlay so it takes no space */
 [data-testid="stSidebar"] {{ background: rgba(6,16,12,.78) !important; backdrop-filter: blur(18px);
                             border-right: 1px solid {LINE}; }}
@@ -108,7 +201,8 @@ h1, h2, h3 {{ letter-spacing: -0.035em; }}
 [data-testid="stFileUploaderDropzoneInstructions"] div {{ color: {SOFT} !important; font-size: 15px !important; }}
 /* Compact upload control: one 52px pill, same height as the buttons beside it. */
 [data-testid="stFileUploaderDropzone"] {{ min-height: 52px; padding: 0 4px !important; align-items: center;
-  justify-content: center; border-radius: 999px !important; background: rgba(255,255,255,.045) !important; }}
+  justify-content: center; border-radius: 999px !important; background: transparent !important;
+  border: 1.5px solid rgba(232,243,238,.45) !important; }}
 [data-testid="stFileUploaderDropzone"] button {{ min-height: 44px !important; width: 100%; border: 0 !important;
   background: transparent !important; }}
 [data-testid="stFileUploaderDropzoneInstructions"] {{ display: none !important; }}
@@ -122,8 +216,9 @@ button, [data-baseweb="input"], [data-baseweb="select"] > div {{ min-height: 52p
   border-radius: 999px !important; min-height: 52px !important; }}
 [data-testid="stBaseButton-primary"] p {{ color: {BG} !important; font-size: 20px !important; font-weight: 700; }}
 [data-testid="stBaseButton-primary"]:hover {{ background: #7CF0C2 !important; }}
-[data-testid="stBaseButton-secondary"] {{ border-radius: 999px !important; background: {GLASS} !important;
-  border: 1px solid rgba(255,255,255,.28) !important; min-height: 52px !important; }}
+[data-testid="stBaseButton-secondary"] {{ border-radius: 999px !important; background: transparent !important;
+  border: 1.5px solid rgba(232,243,238,.45) !important; min-height: 52px !important; }}
+[data-testid="stBaseButton-secondary"]:hover {{ border-color: {MINT} !important; color: {MINT} !important; }}
 [data-testid="stBaseButton-secondary"] p {{ font-size: 18px !important; font-weight: 600; }}
 /* Language switch (segmented control). Streamlit 1.68 marks it with data-variant + aria-checked. */
 button[data-variant="segmented_control"], [data-testid^="stBaseButton-segmented_control"] {{
@@ -182,7 +277,8 @@ button[data-variant="segmented_control"][aria-checked="true"] p,
 
 /* ---- Verdict stamp ---- */
 .ck-stamp {{ display: inline-block; transform: rotate(-1.5deg); margin: 8px 0 18px 6px; padding: 12px 24px;
-            border: 2px solid var(--ink); outline: 1px solid var(--ink); outline-offset: 3px; border-radius: 12px; color: var(--ink); background: var(--wash);
+            border: 2px solid var(--ink);
+            box-shadow: inset 0 0 0 4px #06100C, inset 0 0 0 5px var(--ink), 0 0 40px var(--wash) !important; border-radius: 12px; color: var(--ink); background: var(--wash);
             box-shadow: 0 0 40px var(--wash); }}
 .ck-stamp .big {{ font-size: 30px; font-weight: 600; letter-spacing: -0.02em; text-transform: uppercase; line-height: 1.15; }}
 .ck-stamp .small {{ font-size: 18px; font-weight: 500; color: {TEXT}; margin-top: 4px; }}
@@ -222,6 +318,11 @@ button[data-variant="segmented_control"][aria-checked="true"] p,
 .ck-title {{ font-size: 28px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.15; color: #F4FBF8; }}
 .ck-title span {{ color: {MINT}; }}
 .ck-label {{ font-size: 18px; font-weight: 600; color: {TEXT}; margin-bottom: 8px; }}
+
+/* ---- Explanation card text ---- */
+.ck-exp-head {{ font-size: clamp(20px, 1.9vw, 26px); font-weight: 600; line-height: 1.3; color: #F4FBF8;
+               letter-spacing: -0.01em; margin: 8px 0 6px; }}
+.ck-exp-body {{ font-size: 17px; line-height: 1.6; color: {TEXT}; }}
 
 /* ---- Policy metric cards: equal width, nothing cut off ---- */
 .ck-metrics {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 4px 0 18px; }}
@@ -418,6 +519,69 @@ def scroll_to_html(anchor_id: str, nonce: str = "") -> str:
 
     `nonce` changes on every check, so the script runs again after each new click.
     """
-    return (f"<!-- {nonce} --><script>setTimeout(function () {{"
+    return (f"<!-- {nonce} --><script>setTimeout(function () {{"  # noqa: ISC003
             f"const el = window.parent.document.getElementById('{anchor_id}');"
             "if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'});}, 350);</script>")
+
+
+# ---------------------------------------------------------------------------
+# Quick summary: our own words in en / kn / hi, built only from engine numbers
+# ---------------------------------------------------------------------------
+def quick_room_summary(best: RoomCheck, nxt: RoomCheck | None, extra: float, lang: str) -> tuple[str, str]:
+    """(headline, body) for the room result when Gemini has no explanation."""
+    head = t("qs_choose", lang).format(room=best.category)
+    if nxt is not None:
+        head += " " + t("qs_costs_more", lang).format(room=nxt.category, amount=format_inr(extra))
+    body = (t("qs_limit", lang).format(rate=format_inr(best.eligible_rate)) if best.eligible_rate is not None
+            else t("qs_no_limit", lang))
+    return head, body
+
+
+def quick_bill_summary(result: BillCheck, lang: str) -> tuple[str, str]:
+    """(headline, body) for the bill result when Gemini has no explanation."""
+    head = t("qs_bill_head", lang).format(risk=format_inr(result.total_at_risk), total=format_inr(result.total_bill))
+    top = sorted(result.findings, key=lambda f: -f.risk_amount)[:3]
+    body = " ".join([t("qs_biggest", lang)] + [f"{f.item}: {format_inr(f.risk_amount)}." for f in top]
+                    + [t("qs_pays", lang).format(amount=format_inr(result.payable))]) if top else \
+        t("qs_pays", lang).format(amount=format_inr(result.payable))
+    return head, body
+
+
+# ---------------------------------------------------------------------------
+# Compact voice orb: 72px orb + label on one row, inside an 88px iframe
+# ---------------------------------------------------------------------------
+ORB_HEIGHT = 88
+
+
+def orb_html(mp3_b64: str, label: str, token: str) -> str:
+    """Self-contained player. `token` (language + text hash) changes the page, so a new
+    language or text always loads a fresh audio source and stops the old one."""
+    label = html.escape(label)
+    return f"""<!-- {token} --><!DOCTYPE html><html><head><style>
+body {{ margin: 0; background: transparent; overflow: hidden;
+       font-family: Geist, "Noto Sans Kannada", "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif; }}
+.row {{ display: flex; align-items: center; gap: 14px; height: {ORB_HEIGHT}px; }}
+button {{ width: 72px; height: 72px; border-radius: 50%; border: 0; cursor: pointer; flex: none; padding: 0;
+         background: radial-gradient(circle at 35% 30%, #B8FFE0 0%, #52E5AB 35%, #0E9F72 70%, #06513A 100%);
+         box-shadow: 0 0 22px rgba(82,229,171,.45); display: flex; align-items: center; justify-content: center; }}
+button:focus-visible {{ outline: 2px solid #52E5AB; outline-offset: 3px; }}
+button.playing {{ animation: pulse 1.2s ease-in-out infinite; }}
+@keyframes pulse {{ 0%, 100% {{ transform: scale(1); box-shadow: 0 0 18px rgba(82,229,171,.4); }}
+                    50% {{ transform: scale(1.07); box-shadow: 0 0 38px rgba(82,229,171,.8); }} }}
+@media (prefers-reduced-motion: reduce) {{ button.playing {{ animation: none; }} }}
+.icon {{ width: 0; height: 0; margin-left: 6px; border-left: 20px solid #040807;
+        border-top: 12px solid transparent; border-bottom: 12px solid transparent; }}
+.playing .icon {{ margin: 0; width: 6px; height: 22px; border: 0; border-left: 6px solid #040807;
+                 border-right: 6px solid #040807; }}
+.label {{ color: #E8F3EE; font-size: 17px; font-weight: 600; }}
+</style></head><body><div class="row">
+<button id="b" type="button" aria-label="{label}"><span class="icon"></span></button>
+<span class="label">{label}</span></div>
+<audio id="a" preload="auto" src="data:audio/mpeg;base64,{mp3_b64}"></audio>
+<script>
+const a = document.getElementById('a'), b = document.getElementById('b');
+b.onclick = () => {{ if (a.paused) {{ a.play(); }} else {{ a.pause(); }} }};
+a.onplay = () => b.classList.add('playing');
+a.onpause = a.onended = () => b.classList.remove('playing');
+window.addEventListener('pagehide', () => a.pause());
+</script></body></html>"""

@@ -11,6 +11,8 @@ the language only re-runs explain() + voice (both cached), never the engine or t
 """
 
 import base64
+import hashlib
+import html
 import io
 import json
 import logging
@@ -36,10 +38,10 @@ from scenarios import (  # noqa: E402
 )
 from speech import speech_mp3  # noqa: E402
 from ui import (  # noqa: E402
-    PAGE_CSS, bill_hero_html, bill_stamp_html, brand_html, chip, metric_cards_html, note_html, picked_html,
-    receipt_html, room_cards_html, scroll_to_html, stamp_html, summary_rows_html, t, tags_html, title_html,
+    ORB_HEIGHT, PAGE_CSS, bill_hero_html, bill_stamp_html, brand_html, chip, metric_cards_html, note_html,
+    orb_html, picked_html, quick_bill_summary, quick_room_summary, receipt_html, room_cards_html, scroll_to_html,
+    stamp_html, summary_rows_html, t, tags_html, title_html,
 )
-from voice_orb import render_voice_orb  # noqa: E402
 
 log = logging.getLogger("claimkavach.app")
 
@@ -106,15 +108,21 @@ def show_html(snippet: str) -> None:
 
 
 def speak(text: str, lang: str) -> None:
-    """Voice Orb for the explanation. Voice must never crash the app."""
+    """Compact voice orb that reads `text` in `lang` (the text shown on screen). Never crashes the app.
+
+    Audio is cached by (text, language). gTTS is not Gemini, so a new clip may be made even in
+    Demo mode; saved clips are used first, so the demo samples also work offline.
+    """
     try:
-        mp3 = voice(text, lang, demo_mode)
+        mp3 = voice(text, lang, False)
     except Exception as exc:
         log.warning("Voice not made (%s): %s", lang, exc)
         st.caption("Voice needs internet. Read the text above for now.")
         return
+    token = f"{lang}-{hashlib.sha256(text.encode('utf-8')).hexdigest()[:12]}"
     try:
-        render_voice_orb(mp3, f"{t('tap_to_listen', lang)} · {LANGUAGE_LABELS.get(lang, 'English')}")
+        st.iframe(orb_html(base64.b64encode(mp3).decode("ascii"), t("tap_to_listen", lang), token),
+                  height=ORB_HEIGHT)
     except Exception:
         st.audio(mp3, format="audio/mp3")
 
@@ -142,24 +150,19 @@ def get_explanation(items: list, totals: dict, context: str) -> dict | None:
     return None
 
 
-def explanation_card(data: dict | None, fallback_headline: str, fallback_text: str,
-                     show_questions: bool = True) -> None:
-    """Plain-language card: Gemini's words if we have them, otherwise our own Quick summary in English."""
+def explanation_card(data: dict | None, fallback: tuple[str, str], show_questions: bool = True) -> None:
+    """Plain-language card in the selected language: Gemini's words if we have them, otherwise our
+    own Quick summary (engine numbers in simple en/kn/hi templates). The voice reads what is shown."""
+    headline, body = (data["headline"], data["explanation"]) if data else fallback
     with st.container(border=True):
-        if data:
-            show_html(chip("ai"))
-            st.markdown(f"### {data['headline']}")
-            st.write(data["explanation"])
-            if show_questions and data["questions_to_ask_billing_desk"]:
-                st.markdown("**Ask the hospital**")
-                questions = list(dict.fromkeys(data["questions_to_ask_billing_desk"]))[:3]
-                st.markdown("\n".join(f"{n}. {q}" for n, q in enumerate(questions, 1)))
-            speak(f"{data['headline']} {data['explanation']}", lang)
-        else:
-            show_html(chip("plain"))
-            st.markdown(f"### {fallback_headline}")
-            st.write(fallback_text)
-            speak(f"{fallback_headline} {fallback_text}", "en")
+        show_html(chip("ai" if data else "plain"))
+        show_html(f'<div class="ck-exp-head">{html.escape(headline)}</div>'
+                  f'<div class="ck-exp-body">{html.escape(body)}</div>')
+        if data and show_questions and data["questions_to_ask_billing_desk"]:
+            st.markdown("**Ask the hospital**")
+            questions = list(dict.fromkeys(data["questions_to_ask_billing_desk"]))[:3]
+            st.markdown("\n".join(f"{n}. {q}" for n, q in enumerate(questions, 1)))
+        speak(f"{headline} {body}", lang)
 
 
 def limit_parts(policy: PolicyExtract, which: str = "room") -> tuple[str, str, bool]:
@@ -170,18 +173,19 @@ def limit_parts(policy: PolicyExtract, which: str = "room") -> tuple[str, str, b
         rate = (policy.sum_insured or 0) * limit.value / 100
         if limit.max_per_day is not None and limit.max_per_day < rate:
             return (format_inr(limit.max_per_day),
-                    f"{limit.value:g}% of sum insured = {format_inr(rate)} a day, capped at {format_inr(limit.max_per_day)}",
-                    True)
-        return format_inr(rate), f"{limit.value:g}% of sum insured a day", True
+                    t("pct_si_capped", lang).format(p=f"{limit.value:g}", rate=format_inr(rate),
+                                                    cap=format_inr(limit.max_per_day)), True)
+        return format_inr(rate), t("pct_si_day", lang).format(p=f"{limit.value:g}"), True
     if limit.type == "fixed_amount":
-        return format_inr(limit.value), "Fixed amount a day", True
+        return format_inr(limit.value), t("fixed_day", lang), True
     if limit.type == "category":
-        return str(limit.category_name), "Room type allowed", False
-    return "No limit", "Any room is paid", False
+        return str(limit.category_name), t("room_type", lang), False
+    return t("no_limit", lang), t("any_room", lang), False
 
 
 def per_day(amount: str, daily: bool) -> str:
-    return f"{amount} a day" if daily else amount   # no-break: keep "a day" with the amount
+    """'₹3,000 a day' in the selected language; no-break spaces keep it on one line."""
+    return f"{amount} {t('a_day', lang)}".replace(" ", " ") if daily else amount
 
 
 # ---------------------------------------------------------------------------
@@ -225,14 +229,15 @@ def source_step(kind: str, title: str) -> tuple[str | None, bytes | None]:
     """'Use sample' and Upload side by side, then one slim line: 40px thumbnail + '✓ Sample: …'."""
     show_html(f'<div class="ck-label">{title}</div>')
     sample_col, up_col = st.columns(2, gap="small")
-    sample_col.button("Use sample", key=f"{kind}_sample_btn", width="stretch", on_click=use_sample, args=(kind,))
+    sample_col.button(t("use_sample", lang), key=f"{kind}_sample_btn", width="stretch", on_click=use_sample,
+                      args=(kind,))
     uploaded = up_col.file_uploader(f"Upload a photo of the {kind}", type=["png", "jpg", "jpeg"],
                                     key=f"{kind}_upload", label_visibility="collapsed")
     source, data, label = pick_source(kind, uploaded)
     if source:
         show_html(picked_html(thumbnail_b64(data), label))
     else:
-        st.caption("Use the sample, or upload a clear phone photo.")
+        st.caption(t("sample_or_upload", lang))
     return source, data
 
 
@@ -273,9 +278,10 @@ def masked_pair(original, masked, method: str) -> None:
 def result_anchor(kind: str) -> None:
     """'Your result' heading; the page scrolls to it right after a check."""
     show_html(f'<div id="ck-result-{kind}" class="ck-result-title">{t("your_result", lang)}</div>')
-    nonce = st.session_state.pop(f"scroll_{kind}", None)
+    nonce = st.session_state.pop(f"scroll_{kind}", None)   # set only by a Check press: one-shot
     if nonce:
-        st.iframe(scroll_to_html(f"ck-result-{kind}", nonce), height=1)
+        with st.container(key=f"ck_scroll_{kind}"):          # hidden by CSS: no stray element on screen
+            st.iframe(scroll_to_html(f"ck-result-{kind}", nonce), height=1)
 
 
 # ---------------------------------------------------------------------------
@@ -321,6 +327,10 @@ with lang_col, st.container(horizontal_alignment="right"):
     language_label = st.segmented_control("Language", list(LANGUAGES), default="English", key="lang",
                                           label_visibility="collapsed") or "English"
 lang = LANGUAGES[language_label]
+# Streamlit's own "Upload" button text, shown in the selected language.
+show_html(f'<style>[data-testid="stFileUploaderDropzone"] button p {{ font-size: 0 !important; }}'
+          f'[data-testid="stFileUploaderDropzone"] button p::after {{ content: "{t("upload", lang)}"; '
+          f'font-size: 17px; font-weight: 600; }}</style>')
 
 # Presenter toggles live at the bottom of the sidebar but are needed earlier: read them from state.
 demo_mode = st.session_state.get("demo_mode", False)
@@ -346,10 +356,10 @@ with st.sidebar:
             room_amt, room_cap, room_daily = limit_parts(policy)
             icu_amt, icu_cap, icu_daily = limit_parts(policy, "icu")
             show_html(summary_rows_html([
-                ("Sum insured", format_inr(policy.sum_insured), ""),
-                ("Room rent", per_day(room_amt, room_daily), room_cap),
-                ("ICU", per_day(icu_amt, icu_daily), icu_cap),
-                ("Co-pay", f"{policy.copay_percent:g}%", ""),
+                (t("sum_insured", lang), format_inr(policy.sum_insured), ""),
+                (t("room_rent", lang), per_day(room_amt, room_daily), room_cap),
+                (t("icu", lang), per_day(icu_amt, icu_daily), icu_cap),
+                (t("copay", lang), f"{policy.copay_percent:g}%", ""),
             ]))
             show_html(chip("read"))
         with st.expander("Change sum insured"):
@@ -371,7 +381,17 @@ if policy is None:
 
 demo_name = DEMO_POLICIES[choice][0] if choice in DEMO_POLICIES else None
 sample = DEMO_SAMPLES.get(demo_name, "sri_varuna")
-tab_guard, tab_bill, tab_xray = st.tabs(["Choose a room", "Check my bill", "My policy"])
+def remember_tab(key: str, labels: list[str]) -> None:
+    """Keep the open tab (by position) so switching language does not jump back to the first tab."""
+    chosen = st.session_state.get(key)
+    if chosen in labels:
+        st.session_state["tab_idx"] = labels.index(chosen)
+
+
+tab_labels = [t("tab_room", lang), t("tab_bill", lang), t("tab_policy", lang)]
+tab_key = f"tabs_{lang}"
+tab_guard, tab_bill, tab_xray = st.tabs(tab_labels, key=tab_key, default=tab_labels[st.session_state.get("tab_idx", 0)],
+                                        on_change=remember_tab, args=(tab_key, tab_labels))
 
 
 # ---------------------------------------------------------------------------
@@ -382,17 +402,18 @@ with tab_guard:
     with st.container(border=True):
         c1, c2, c3, c4 = st.columns([3, 1, 2, 2], gap="medium")
         with c1:
-            src, data = source_step("tariff", "Room price list")
-        days = c2.number_input("Days", min_value=1, max_value=60, value=DEFAULT_DAYS, step=1)
-        c2.caption(f"= {int(days)} {'day' if days == 1 else 'days'}")
-        est_linked = c3.number_input("Doctor, OT, nursing (₹)", min_value=0, step=1000, value=DEFAULT_LINKED)
-        c3.caption(f"= {format_inr(est_linked)} · hospital estimate")
-        est_meds = c4.number_input("Medicines, tests (₹)", min_value=0, step=1000, value=DEFAULT_MEDS)
-        c4.caption(f"= {format_inr(est_meds)} · hospital estimate")
+            src, data = source_step("tariff", t("room_price_list", lang))
+        # Fixed keys: the labels change with the language, the values must not.
+        days = c2.number_input(t("days", lang), min_value=1, max_value=60, value=DEFAULT_DAYS, step=1, key="in_days")
+        c2.caption(f"= {int(days)} " + ("day" if lang == "en" and days == 1 else t("days_unit", lang)))
+        est_linked = c3.number_input(t("doctor", lang), min_value=0, step=1000, value=DEFAULT_LINKED, key="in_linked")
+        c3.caption(f"= {format_inr(est_linked)} · {t('estimate', lang)}")
+        est_meds = c4.number_input(t("meds", lang), min_value=0, step=1000, value=DEFAULT_MEDS, key="in_meds")
+        c4.caption(f"= {format_inr(est_meds)} · {t('estimate', lang)}")
 
         tariff_sig = (choice, si, int(days), est_linked, est_meds)
         _, btn_col = st.columns([5, 2])
-        btn_col.button("Check all rooms →", type="primary", width="stretch", key="check_tariff",
+        btn_col.button(t("check_rooms", lang), type="primary", width="stretch", key="check_tariff",
                        on_click=request_check, args=("tariff",))
         if st.session_state.pop("run_tariff", False):
             read = read_document("tariff", "tariff", src, data, TariffExtract, extract_tariff)
@@ -411,9 +432,9 @@ with tab_guard:
 
     res = st.session_state.get("tariff_result")
     if res is None:
-        show_html(note_html("Your result will appear here after you press “Check all rooms →”."))
+        show_html(note_html(t("wait_rooms", lang)))
     elif res["sig"] != tariff_sig:
-        show_html(note_html("You changed the details. Press “Check all rooms →” again to update your result."))
+        show_html(note_html(t("inputs_changed", lang)))
     else:
         result_anchor("tariff")
         rows = res["rows"]
@@ -424,11 +445,7 @@ with tab_guard:
         if best.copay:
             st.caption(f"Co-pay of about {format_inr(best.copay)} applies whichever room you choose.")
 
-        limit_text = (f"Your policy pays room rent up to {format_inr(best.eligible_rate)} a day. "
-                      "A costlier room also makes the insurer cut doctor, operation and nursing charges."
-                      if best.eligible_rate is not None else "Your policy has no room rent limit.")
-        headline = f"Choose {best.category}" + (
-            f". {nxt.category} would cost you {format_inr(extra)} more." if nxt else ".")
+        room_fallback = quick_room_summary(best, nxt, extra, lang)   # en / kn / hi, engine numbers only
         explain_slot = st.empty()   # filled last, so the room cards never wait for Gemini
 
         with st.expander("Why? Show the policy clause"):
@@ -444,13 +461,13 @@ with tab_guard:
                 "Total you lose": format_inr(r.total_at_risk),
             } for r in rows]), hide_index=True, width="stretch")
         if show_seen and res.get("original") is not None:
-            with st.expander("See what Gemini sees (privacy)"):
+            with st.expander(t("see_privacy", lang)):
                 masked_pair(res["original"], res["masked"], res["method"])
 
         with explain_slot.container():
             with st.spinner("Gemini is writing the explanation…"):
                 data_guard = get_explanation(res["items"], res["totals"], "admission")
-            explanation_card(data_guard, headline, limit_text)
+            explanation_card(data_guard, room_fallback)
 
 
 # ---------------------------------------------------------------------------
@@ -463,12 +480,11 @@ with tab_bill:
     with st.container(border=True):
         b1, b2 = st.columns([3, 5], gap="medium")
         with b1:
-            bill_src, bill_data = source_step("bill", "Hospital bill")
-        b2.markdown('<div class="ck-label">Privacy</div>', unsafe_allow_html=True)
-        b2.caption("Name, phone, Aadhaar and ID numbers are blacked out on this computer before anything "
-                   "is sent to Gemini.")
+            bill_src, bill_data = source_step("bill", t("hospital_bill", lang))
+        b2.markdown(f'<div class="ck-label">{t("privacy", lang)}</div>', unsafe_allow_html=True)
+        b2.caption(t("privacy_text", lang))
         _, btn_col = st.columns([5, 2])
-        btn_col.button("Check this bill →", type="primary", width="stretch", key="check_bill",
+        btn_col.button(t("check_bill", lang), type="primary", width="stretch", key="check_bill",
                        on_click=request_check, args=("bill",))
         if st.session_state.pop("run_bill", False):
             read = read_document("bill", "bill", bill_src, bill_data, BillExtract, extract_bill)
@@ -482,7 +498,7 @@ with tab_bill:
             st.error(st.session_state["bill_error"])
 
     if show_seen and bill_src is not None:
-        with st.expander("See what Gemini sees (privacy)"):
+        with st.expander(t("see_privacy", lang)):
             try:
                 _, original, masked, method = shield(bill_data)
                 masked_pair(original, masked, method)
@@ -491,9 +507,9 @@ with tab_bill:
 
     bill_res = st.session_state.get("bill_result")
     if bill_res is None:
-        show_html(note_html("Your result will appear here after you press “Check this bill →”."))
+        show_html(note_html(t("wait_bill", lang)))
     elif bill_res["sig"] != bill_sig:
-        show_html(note_html("You changed the sum insured. Press “Check this bill →” again to update your result."))
+        show_html(note_html(t("inputs_changed", lang)))
     else:
         result_anchor("bill")
         bill: BillExtract = bill_res["model"]
@@ -504,9 +520,9 @@ with tab_bill:
         risk_col, explain_col = st.columns(2, gap="large")
         with risk_col:
             show_html(framed(bill_hero_html(result.total_at_risk, result.total_bill, result.payable, lang), DANGER))
+            show_html(bill_stamp_html(result))       # stamp right under the meter: no empty space
+            show_html(chip("engine"))
         explain_slot = explain_col.empty()
-        show_html(bill_stamp_html(result))
-        show_html(chip("engine"))
         kept = exempt_items(policy, bill)
         kept_note = ("Your policy does not reduce this charge when the room costs more"
                      + (f"; the {policy.copay_percent:g}% co-pay still applies." if policy.copay_percent else "."))
@@ -519,7 +535,7 @@ with tab_bill:
             if bill.missing_documents:
                 st.markdown("\n".join(f"- {d}" for d in bill.missing_documents))
             else:
-                st.write("No missing documents listed on this bill.")
+                st.write(t("no_docs", lang))
         with st.expander("Why? Show the policy clauses"):
             for f in result.findings:
                 st.markdown(f"**{f.item}**: {format_inr(f.risk_amount)}")
@@ -528,14 +544,10 @@ with tab_bill:
         with explain_slot.container():
             with st.spinner("Gemini is writing the explanation…"):
                 data_bill = get_explanation(bill_res["items"], bill_res["totals"], "bill")
-            top = sorted(result.findings, key=lambda f: -f.risk_amount)[:3]
-            explanation_card(data_bill,
-                             f"{format_inr(result.total_at_risk)} of your {format_inr(result.total_bill)} bill may be cut.",
-                             " ".join(f"{f.item}: {format_inr(f.risk_amount)}." for f in top),
-                             show_questions=False)
+            explanation_card(data_bill, quick_bill_summary(result, lang), show_questions=False)
         with questions_slot.container(border=True):
             st.markdown(f"### {t('ask_desk', lang)}")
-            st.caption("Tick each one as you ask it.")
+            st.caption(t("tick", lang))
             questions = list(dict.fromkeys((data_bill or {}).get("questions_to_ask_billing_desk") or []))[:3]
             questions = questions or desk_questions(policy, result)
             for n, q in enumerate(questions):
@@ -552,30 +564,30 @@ with tab_xray:
     room_amt, room_cap, _ = limit_parts(policy)
     icu_amt, icu_cap, _ = limit_parts(policy, "icu")
     show_html(metric_cards_html([
-        ("Sum insured", format_inr(policy.sum_insured), "Change it in the left panel"),
-        ("Room rent", room_amt, room_cap),
-        ("ICU", icu_amt, icu_cap),
-        ("Co-pay", f"{policy.copay_percent:g}%", "of every claim" if policy.copay_percent else "No co-pay"),
+        (t("sum_insured", lang), format_inr(policy.sum_insured), t("change_si", lang)),
+        (t("room_rent", lang), room_amt, room_cap),
+        (t("icu", lang), icu_amt, icu_cap),
+        (t("copay", lang), f"{policy.copay_percent:g}%", t("of_every_claim", lang) if policy.copay_percent else t("no_copay", lang)),
     ]))
 
     with st.container(border=True):
-        st.markdown("### Not cut by room deduction")
-        st.caption("Paid in full even if you choose a costlier room.")
+        st.markdown(f"### {t('not_cut_head', lang)}")
+        st.caption(t("not_cut_help", lang))
         exempt = [CATEGORY_WORDS.get(c, c) for c in policy.proportionate_deduction_exceptions]
         show_html(tags_html(exempt, "safe") if exempt else note_html("Nothing: every charge can be cut."))
-        st.markdown("### Cut if the room costs more than the limit")
+        st.markdown(f"### {t('cut_head', lang)}")
         show_html(tags_html([CATEGORY_WORDS.get(c, c) for c in sorted(linked_categories(policy))], "cut"))
         st.caption("Consumables (gloves, masks): " + ("covered." if policy.consumables_covered else "not covered."))
 
     if policy.waiting_periods:
-        st.markdown("### Waiting periods")
+        st.markdown(f"### {t('waiting', lang)}")
         st.dataframe(pd.DataFrame([{"Condition": w.condition, "Months to wait": w.months}
                                    for w in policy.waiting_periods]), hide_index=True, width="stretch")
     if policy.sub_limits:
-        st.markdown("### Limits for specific treatments")
+        st.markdown(f"### {t('sub_limits', lang)}")
         st.dataframe(pd.DataFrame([{"Treatment": s.treatment, "Most the insurer pays": format_inr(s.limit_amount)}
                                    for s in policy.sub_limits]), hide_index=True, width="stretch")
-    st.markdown("### The exact policy words")
+    st.markdown(f"### {t('policy_words', lang)}")
     for title, text in [("Room rent", policy.room_rent_limit.clause_text), ("ICU", policy.icu_limit.clause_text),
                         ("Co-pay", policy.copay_clause),
                         ("Cut on other charges (proportionate deduction)", policy.proportionate_deduction_clause)]:
