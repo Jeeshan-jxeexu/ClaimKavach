@@ -4,7 +4,7 @@ Tap the orb to play. While the voice plays, the orb pulses with the real loudnes
 the speech (Web Audio analyser); if the browser blocks that, it falls back to a
 CSS pulse. Pure HTML/CSS/JS embedded with st.iframe, so no Node build. Only our own caption
 (HTML-escaped) and base64 audio go into the HTML - never Gemini or user text.
-Colours follow the ClaimKavach tokens: navy ink, saffron accent, purple for AI.
+Colours follow the dark-emerald look: emerald core, mint glow.
 """
 
 import base64
@@ -18,19 +18,19 @@ ORB_TEMPLATE = """
   .wrap {{ display: flex; align-items: center; gap: 22px; padding: 10px 6px; }}
   .orb-btn {{ position: relative; width: 132px; height: 132px; flex: none; border: 0; padding: 0;
              background: transparent; cursor: pointer; border-radius: 50%; }}
-  .orb-btn:focus-visible {{ outline: 3px solid #E8891C; outline-offset: 4px; }}
+  .orb-btn:focus-visible {{ outline: 3px solid #52E5AB; outline-offset: 4px; }}
   .glow {{ position: absolute; inset: -18px; border-radius: 50%; filter: blur(22px); opacity: .55;
-          background: radial-gradient(circle, #8B6FE0 0%, #E8891C 55%, transparent 72%);
+          background: radial-gradient(circle, #52E5AB 0%, #0E9F72 55%, transparent 72%);
           transition: opacity .2s; }}
   .orb {{ position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
          background: radial-gradient(circle at 30% 25%, #ffffffcc 0 8%, transparent 22%),
-                     radial-gradient(circle at 70% 75%, #E8891Caa 0%, transparent 55%),
-                     radial-gradient(circle at 35% 70%, #6B4FBB 0%, transparent 60%),
-                     radial-gradient(circle at 50% 50%, #3B2A7A, #0F2A3D 78%);
-         box-shadow: inset 0 -10px 30px #0F2A3D99, inset 0 8px 24px #ffffff40, 0 10px 30px #0F2A3D40;
+                     radial-gradient(circle at 70% 75%, #52E5ABaa 0%, transparent 55%),
+                     radial-gradient(circle at 35% 70%, #0E9F72 0%, transparent 60%),
+                     radial-gradient(circle at 50% 50%, #0B3B2C, #040807 78%);
+         box-shadow: inset 0 -10px 30px #04080799, inset 0 8px 24px #ffffff40, 0 10px 30px #0E9F7240;
          transform: scale(var(--s, 1)); transition: transform .08s linear; }}
   .swirl {{ position: absolute; inset: -30%;
-           background: conic-gradient(from 0deg, transparent, #E8891C55, transparent 30%, #8B6FE066, transparent 60%);
+           background: conic-gradient(from 0deg, transparent, #52E5AB55, transparent 30%, #A7F3D066, transparent 60%);
            animation: spin 9s linear infinite; mix-blend-mode: screen; }}
   .shine {{ position: absolute; top: 9%; left: 18%; width: 42%; height: 26%; border-radius: 50%;
            background: linear-gradient(#ffffffb0, #ffffff00); filter: blur(1px); }}
@@ -42,8 +42,8 @@ ORB_TEMPLATE = """
   @keyframes spin {{ to {{ transform: rotate(360deg); }} }}
   @keyframes breathe {{ 50% {{ transform: scale(1.04); }} }}
   @keyframes talk {{ from {{ transform: scale(1); }} to {{ transform: scale(1.12); }} }}
-  .text {{ color: #0F2A3D; }}
-  .state {{ font-size: 13px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #6B4FBB; }}
+  .text {{ color: #E8F3EE; font-family: Geist, Inter, system-ui, sans-serif; }}
+  .state {{ font-size: 13px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #C4B5FD; }}
   .caption {{ font-size: 16px; line-height: 1.45; margin-top: 4px; }}
 </style>
 <div class="wrap">

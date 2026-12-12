@@ -1,25 +1,26 @@
-# ClaimKavach design tokens: cream paper, navy ink, saffron brand, green safe, red danger, purple AI.
+# ClaimKavach look: near-black green, emerald and mint light, Geist type.
 [theme]
-base = "light"
-primaryColor = "#0F2A3D"
-backgroundColor = "#FAF6EE"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#0F2A3D"
-linkColor = "#0F2A3D"
-borderColor = "#E7DCC6"
-greenColor = "#1A7F37"
-redColor = "#C62828"
-orangeColor = "#E8891C"
-violetColor = "#6B4FBB"
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-headingFont = "Fraunces:https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+base = "dark"
+primaryColor = "#52E5AB"
+backgroundColor = "#040807"
+secondaryBackgroundColor = "#0B1512"
+textColor = "#E8F3EE"
+linkColor = "#52E5AB"
+borderColor = "#1C2B25"
+greenColor = "#52E5AB"
+redColor = "#FF6F6F"
+orangeColor = "#FF8A4C"
+violetColor = "#A78BFA"
+font = "Geist:https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap"
+headingFont = "Geist:https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap"
+headingFontWeights = 500
 baseFontSize = 17
-baseRadius = "12px"
+baseRadius = "14px"
 showWidgetBorder = true
 
 [theme.sidebar]
-backgroundColor = "#F1E9D8"
-secondaryBackgroundColor = "#FFFFFF"
+backgroundColor = "#06100C"
+secondaryBackgroundColor = "#0B1512"
 
 [client]
 toolbarMode = "minimal"

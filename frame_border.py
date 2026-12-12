@@ -33,9 +33,9 @@ FRAME_CSS = """
 </style>
 """
 
-# Colour pairs from the ClaimKavach tokens.
-SAFE = ("#1A7F37", "#E8891C")     # green verdict, saffron accent
-DANGER = ("#C62828", "#E8891C")   # red loss, saffron accent
+# Colour pairs from the ClaimKavach dark-emerald look.
+SAFE = ("#0E9F72", "#52E5AB")     # emerald to mint
+DANGER = ("#E23A6E", "#FF8A4C")   # rose to orange
 
 
 def inject_frame_css() -> None:
@@ -43,7 +43,7 @@ def inject_frame_css() -> None:
     st.markdown(FRAME_CSS, unsafe_allow_html=True)
 
 
-def framed(inner_html: str, colors: tuple[str, str] = SAFE, background: str = "#FFFFFF") -> str:
+def framed(inner_html: str, colors: tuple[str, str] = SAFE, background: str = "#07110D") -> str:
     """Wrap our own HTML in a glowing frame. Only pass app-built HTML, never Gemini or user text."""
     c1, c2 = colors
     return (f'<div class="ck-frame" style="--ck-c1:{c1};--ck-c2:{c2};--ck-bg:{background}">'
