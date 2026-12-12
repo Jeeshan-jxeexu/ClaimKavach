@@ -102,6 +102,10 @@ def _generate(contents: list, schema: type[T], check=None) -> T:
         except GeminiError:
             raise
         except Exception as exc:  # network, quota, safety block, ...
+            if "RESOURCE_EXHAUSTED" in str(exc) or "429" in str(exc):
+                # Retrying would only waste quota: stop with a clear message.
+                raise GeminiError("Gemini free-tier quota is used up for now. Switch on Demo mode, "
+                                  "or try again later.") from exc
             last_error = f"Gemini call failed: {type(exc).__name__}: {exc}"
             continue
         problem = check(result) if check else None
@@ -138,7 +142,8 @@ def extract_bill(img_bytes: bytes, mime_type: str = "image/png") -> BillExtract:
     return _extract("bill", img_bytes, mime_type, prompts.BILL_PROMPT, BillExtract)
 
 
-_RUPEE_PATTERN = re.compile(r"₹\s?[\d,]+")
+# A ₹ amount must end in a digit, so "₹1,200," (comma from the sentence) is read as "₹1,200".
+_RUPEE_PATTERN = re.compile(r"₹\s?\d(?:[\d,]*\d)?")
 
 
 def _money_strings(payload: object) -> set[str]:

@@ -1,0 +1,51 @@
+{
+  "bill_type": "interim",
+  "days_billed": 3,
+  "room": {
+    "category": "Private Room AC",
+    "rate_per_day": 7500.0
+  },
+  "line_items": [
+    {
+      "description": "Surgeon Fee",
+      "amount": 20000.0,
+      "category": "doctor_fees"
+    },
+    {
+      "description": "OT Charges",
+      "amount": 12000.0,
+      "category": "ot_charges"
+    },
+    {
+      "description": "Doctor Visit Charges",
+      "amount": 4500.0,
+      "category": "doctor_fees"
+    },
+    {
+      "description": "Additional Nursing Charges",
+      "amount": 4500.0,
+      "category": "nursing"
+    },
+    {
+      "description": "Investigations (blood tests, CT abdomen)",
+      "amount": 4000.0,
+      "category": "diagnostics"
+    },
+    {
+      "description": "Pharmacy - Medicines",
+      "amount": 9800.0,
+      "category": "pharmacy"
+    },
+    {
+      "description": "Gloves and Masks",
+      "amount": 900.0,
+      "category": "non_payable"
+    }
+  ],
+  "missing_documents": [
+    "Final bill",
+    "Discharge summary",
+    "Itemised pharmacy bill",
+    "Investigation reports"
+  ]
+}

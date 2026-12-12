@@ -1,0 +1,76 @@
+{
+  "bill_type": "interim",
+  "days_billed": 4,
+  "room": {
+    "category": "Single Room AC",
+    "rate_per_day": 6000.0
+  },
+  "line_items": [
+    {
+      "description": "Surgeon Fee - Laparoscopic procedure",
+      "amount": 30000.0,
+      "category": "doctor_fees"
+    },
+    {
+      "description": "Anaesthetist Fee",
+      "amount": 8000.0,
+      "category": "doctor_fees"
+    },
+    {
+      "description": "Operation Theatre Charges",
+      "amount": 18000.0,
+      "category": "ot_charges"
+    },
+    {
+      "description": "Consultant Visit Charges",
+      "amount": 9600.0,
+      "category": "doctor_fees"
+    },
+    {
+      "description": "Nursing Charges",
+      "amount": 7200.0,
+      "category": "nursing"
+    },
+    {
+      "description": "RMO / Duty Doctor Charges",
+      "amount": 4000.0,
+      "category": "doctor_fees"
+    },
+    {
+      "description": "Pharmacy - Medicines",
+      "amount": 14500.0,
+      "category": "pharmacy"
+    },
+    {
+      "description": "Medical Consumables (syringes, IV sets, cannula)",
+      "amount": 3200.0,
+      "category": "consumables"
+    },
+    {
+      "description": "Laboratory and Radiology (CBC, LFT, X-ray, ECG, USG)",
+      "amount": 6800.0,
+      "category": "diagnostics"
+    },
+    {
+      "description": "Admission Kit",
+      "amount": 1200.0,
+      "category": "non_payable"
+    },
+    {
+      "description": "Registration Charges",
+      "amount": 500.0,
+      "category": "non_payable"
+    },
+    {
+      "description": "Attendant Charges",
+      "amount": 1200.0,
+      "category": "non_payable"
+    }
+  ],
+  "missing_documents": [
+    "final bill",
+    "discharge summary",
+    "itemised pharmacy bill",
+    "investigation reports"
+  ]
+}

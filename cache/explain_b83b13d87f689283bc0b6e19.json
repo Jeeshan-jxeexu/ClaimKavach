@@ -1,0 +1,10 @@
+{
+  "headline": "Please choose the Private Room so the extra amount cut from your insurance is ₹0.",
+  "explanation": "Your policy fully supports the Private Room at ₹5,000 per day, which keeps your extra risk at ₹0. If you choose the Private Room AC at ₹7,500 per day, the insurer can reduce your claim by ₹35,600 because hospital charges go up when the room price goes up. Choosing the Executive Suite at ₹12,000 per day puts ₹72,800 at risk of being paid by you. Selecting the Private Room gives you privacy while protecting you from surprise bills.",
+  "questions_to_ask_billing_desk": [
+    "Is a Private Room at ₹5,000 per day available for admission right now?",
+    "If the Private Room is not free yet, can we use Twin Sharing at ₹4,300 per day until one becomes available?",
+    "Can you confirm that doctor and procedure fees will be billed at the Private Room rate?"
+  ],
+  "language": "en"
+}

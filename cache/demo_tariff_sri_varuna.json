@@ -1,0 +1,25 @@
+{
+  "hospital_name": "SRI VARUNA MULTISPECIALITY HOSPITAL",
+  "room_options": [
+    {
+      "category": "General Ward",
+      "rate_per_day": 1500.0
+    },
+    {
+      "category": "Semi-Private (Twin Sharing)",
+      "rate_per_day": 3000.0
+    },
+    {
+      "category": "Single Room AC",
+      "rate_per_day": 6000.0
+    },
+    {
+      "category": "Deluxe Room",
+      "rate_per_day": 9000.0
+    },
+    {
+      "category": "Suite",
+      "rate_per_day": 14000.0
+    }
+  ]
+}

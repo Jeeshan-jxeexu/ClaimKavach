@@ -1,0 +1,158 @@
+{
+  "insurer": "The New India Assurance Co. Ltd.",
+  "product_name": "NEW INDIA FLOATER MEDICLAIM POLICY",
+  "sum_insured": null,
+  "room_rent_limit": {
+    "type": "percent_of_si",
+    "value": 1.0,
+    "max_per_day": null,
+    "category_name": null,
+    "clause_text": "Room rent, Boarding, DMO / RMO / CMO / RMP Charges, Nursing (Including Injection / Drugs and Intra venous fluid administration expenses), not exceeding 1% of the Sum Insured per day maximum Up to the amount as mentioned in the below table: Basic Plan Up to Rs. 15L: 1% of the Sum Insured per day maximum up to Rs. 15,000 per day; Uplift Plan Rs. 25L, 50L and 1Cr: 1% of the Sum Insured per day maximum up to Rs. 30,000 per day; Uplift Plan Rs. 2Cr, 3Cr and 5Cr: Actuals"
+  },
+  "icu_limit": {
+    "type": "percent_of_si",
+    "value": 2.0,
+    "max_per_day": null,
+    "category_name": null,
+    "clause_text": "Intensive Care Unit (ICU) / Intensive Cardiac Care Unit (ICCU), Intensivist charges, Monitor and Pulse Oxymeter expenses not exceeding 2% of the Sum Insured per day maximum Up to the amount as mentioned in the below table: Basic Plan Up to Rs. 15L: 2% of the Sum Insured per day; Uplift Plan Rs. 25L, 50L and 1Cr: maximum up to Rs. 50,000 per day; Uplift Plan Rs.2Cr, 3Cr and 5Cr: Actuals"
+  },
+  "copay_percent": 0.0,
+  "copay_clause": "Co-Pay is applicable as per the following conditions: Insured Person opting for Zone 1 premium can avail treatment anywhere in India and No Co-pay shall be applicable. Insured Person residing in zone 2 will be allowed to opt for zone 1 and the premium will be calculated as per selected zone. The condition of 20% Co-payment will be applicable, if the insured Person from zone 2, gets treated in zone 1. Co-Pay shall not be applicable for immediate hospitalization arising out of Accident. Co-Pay shall also not be applicable for Illness or Treatments having sub-limit.",
+  "proportionate_deduction_exceptions": [
+    "pharmacy",
+    "consumables",
+    "implants",
+    "diagnostics"
+  ],
+  "proportionate_deduction_clause": "Proportionate Deduction is applicable on the Associate Medical Expenses, if the Insured Person opts for a higher Room than his eligible category. It shall be effected in the same proportion as the eligible rate per day bears to the actual rate per day of Room Rent. However, it is not applicable on 1. Cost of Pharmacy and Consumables 2. Cost of Implants and Medical Devices 3. Cost of Diagnostics. Proportionate Deduction shall also not be applied in respect of Hospitals which do not follow differential billing or for those expenses in which differential billing is not adopted based on the room category, as evidenced by the Hospital's schedule of charges / tariff.",
+  "consumables_covered": true,
+  "sub_limits": [
+    {
+      "treatment": "Cataract",
+      "limit_amount": null,
+      "clause_text": "Our liability for payment of any claim relating to Cataract, for each eye, shall not exceed 20% of the Sum Insured subject to a maximum amount as mentioned in the below table. Basic Plan Up to 15 L: Maximum Up to Rs. 50,000; Uplift Plan Rs.25L, 50L , 1Cr: Maximum Up to Rs. 75,000; Uplift Plan Rs.2Cr, 3Cr and 5Cr: Maximum Up to Rs. 1,00,000"
+    },
+    {
+      "treatment": "Congenital External Disease or Defects or anomalies",
+      "limit_amount": null,
+      "clause_text": "Congenital External Disease or Defects or anomalies shall be covered after 36 months of Continuous Coverage, but such cover for Congenital External Disease or Defects or anomalies shall be limited to 10% of the average Sum Insured in the preceding (3) three years up to maximum of limits, as mentioned in the below table, whichever is less: Basic Plan Up to Rs 15L: Maximum Up to Rs 1,50,000; UPLIFT Plan Rs. 25L, 50L , 1 Cr: Maximum Up to Rs 10,00,000; UPLIFT Plan Rs. 2Cr, 3Cr and 5Cr: Maximum Up to Rs. 15,00,000"
+    },
+    {
+      "treatment": "Artificial life maintenance",
+      "limit_amount": null,
+      "clause_text": "We cover the expenses up to 10% of the Sum Insured per policy period for covered illness as follows: 15 days per policy period for Sum Insured up to Rs. 15 Lakhs; 20 days per policy period for Sum Insured up to Rs. 25 Lakhs and 50 Lakhs; 30 days per policy period for Sum Insured up to Rs. 1 Cr, 2 Cr, 3 Cr and 5 Cr"
+    },
+    {
+      "treatment": "Puberty and Menopause related Disorders",
+      "limit_amount": null,
+      "clause_text": "This cover will have a sub-limit of up to 25% of Sum Insured per policy period subject to the following limits as per the Sum Insureds opted: Basic Plan Up to Rs 15L: 25% of Sum Insured; Uplift Plan Rs. 25L, 50L ,1Cr: Maximum up to Rs. 5,00,000; Uplift Plan Rs. 2Cr, 3Cr and 5 Cr: Maximum up to Rs. 6,00,000"
+    },
+    {
+      "treatment": "Age Related Macular Degeneration (ARMD)",
+      "limit_amount": null,
+      "clause_text": "ARMD is covered after 36 months of continuous coverage only for Intravitreal Injections and anti - VEGF medication. This cover will have a sub-limit of 10% of Sum Insured per policy period as per the below mentioned chart: Basic Plan Up to 15 L: Maximum up to Rs. 75,000; Uplift Plan Rs. 25L, 50L ,1Cr: Maximum up to Rs. 1,00,000; Uplift Plan Rs. 2Cr, 3Cr and 5 Cr: Maximum up to Rs. 1,50,000"
+    },
+    {
+      "treatment": "Genetic diseases or disorders",
+      "limit_amount": null,
+      "clause_text": "Genetic diseases or disorders are covered with a sub-limit of 25% of Sum Insured per policy period or maximum amount as mentioned in the below table, whichever is less. (waiting period of 36 months is applicable). Basic Plan Up to Rs 15L: Maximum up to Rs. 3,75,000; Uplift Plan Rs. 25L, 50L ,1Cr,2Cr, 3Cr and 5 Cr: Maximum up to Rs. 5,00,000"
+    },
+    {
+      "treatment": "Treatment of Mental Illness",
+      "limit_amount": null,
+      "clause_text": "The following Mental Illnesses are covered after completion of 36 months of Continuous Coverage with a sub-limit up to 25% of Sum Insured per policy period up to the amount as mentioned in the below table, whichever is less: Basic Plan Up to 15 L: Maximum up to Rs. 3,75,000; Uplift Plan Rs. 25L, 50L ,1Cr,2Cr, 3Cr and 5 Cr: Maximum up to Rs. 5,00,000"
+    },
+    {
+      "treatment": "Uterine Artery Embolization and HIFU (High intensity focused ultrasound)",
+      "limit_amount": null,
+      "clause_text": "Up to to Rs. 15L: Up to 20% of Sum Insured subject to a Maximum Up to Rs. 2 Lakh; 25L ,50L and 1 CR: Subject to a Maximum Up to Rs. 3 Lakhs; 2CR , 3Cr and 5CR: Subject to a Maximum Up to Rs. 5 Lakhs"
+    },
+    {
+      "treatment": "Balloon Sinuplasty",
+      "limit_amount": null,
+      "clause_text": "Up to to Rs. 15L: Up to 20% of Sum Insured subject to a Maximum Up to Rs. 2 Lakhs; 25L ,50L and 1 CR: Subject to a Maximum Up to Rs. 3 Lakhs; 2CR , 3Cr and 5CR: Subject to a Maximum Up to Rs. 5 Lakhs"
+    },
+    {
+      "treatment": "Deep Brain stimulation",
+      "limit_amount": null,
+      "clause_text": "Up to to Rs. 15L: Up to 50% of Sum Insured subject to a maximum up to Rs. 5 Lakhs; 25L ,50L and 1 CR: Subject to a Maximum Up to Rs. 7.5 Lakhs; 2CR , 3Cr and 5CR: Subject to a Maximum Up to Rs. 10 Lakhs"
+    },
+    {
+      "treatment": "Oral chemotherapy",
+      "limit_amount": null,
+      "clause_text": "Up to to Rs. 15L: Up to 10% of Sum Insured subject to Maximum Up to Rs. 1 Lakh; 25L ,50L and 1 CR: Subject to a Maximum Up to Rs. 1.5 Lakhs; 2CR , 3Cr and 5CR: Subject to a Maximum Up to Rs. 2 Lakhs"
+    },
+    {
+      "treatment": "Immunotherapy-Monoclonal Antibody to be given as injection",
+      "limit_amount": null,
+      "clause_text": "Up to to Rs. 15L: Up to 25% of Sum Insured subject to a Maximum of Rs. 2 Lakhs; 25L ,50L and 1 CR: Subject to a Maximum Up to Rs. 3 Lakhs; 2CR , 3Cr and 5CR: Subject to a Maximum Up to Rs. 5 Lakhs"
+    },
+    {
+      "treatment": "Intravitreal injections",
+      "limit_amount": null,
+      "clause_text": "Up to to Rs. 15L: Up to 10% of Sum Insured subject to a Maximum of Rs.75,000; 25L ,50L and 1 CR: Subject to a Maximum Up to Rs. 1.5 Lakhs; 2CR , 3Cr and 5CR: Subject to a Maximum Up to Rs. 2 Lakhs"
+    },
+    {
+      "treatment": "Robotic surgeries",
+      "limit_amount": null,
+      "clause_text": "Up to to Rs. 15L: Up to 50% of Sum Insured subject to Maximum of Rs. 5 Lakhs; 25L ,50L and 1 CR: Subject to a Maximum Up to Rs. 7.5 Lakhs; 2CR , 3Cr and 5CR: Subject to a Maximum Up to Rs. 10 Lakhs"
+    },
+    {
+      "treatment": "Stereotactic radio surgeries",
+      "limit_amount": null,
+      "clause_text": "Up to to Rs. 15L: Up to 50% of Sum Insured subject to Maximum Rs. 3 Lakhs; 25L ,50L and 1 CR: Subject to a Maximum Up to Rs. 5 Lakhs; 2CR , 3Cr and 5CR: Subject to a Maximum Up to Rs. 7.5 Lakhs"
+    },
+    {
+      "treatment": "Bronchial Thermoplasty",
+      "limit_amount": null,
+      "clause_text": "Up to to Rs. 15L: Up to 50% of Sum Insured subject to Maximum of Rs. 2.5 Lakhs; 25L ,50L and 1 CR: Subject to a Maximum Up to Rs. 3.5 Lakhs; 2CR , 3Cr and 5CR: Subject to a Maximum Up to Rs. 5 Lakhs"
+    },
+    {
+      "treatment": "Vaporisation of the prostrate (Green laser treatment or holmium laser treatment)",
+      "limit_amount": null,
+      "clause_text": "Up to to Rs. 15L: Up to 50% of Sum Insured subject to Maximum of Rs. 2.5 Lakhs; 25L ,50L and 1 CR: Subject to a Maximum Up to Rs. 3.5 Lakhs; 2CR , 3Cr and 5CR: Subject to a Maximum Up to Rs. 5 Lakhs"
+    },
+    {
+      "treatment": "IONM-(Intra Operative Neuro Monitoring)",
+      "limit_amount": null,
+      "clause_text": "Up to to Rs. 15L: Up to 10% of Sum Insured subject to Maximum of Rs. 50,000; 25L ,50L and 1 CR: Subject to a Maximum Up to Rs. 1 Lakh; 2CR , 3Cr and 5CR: Subject to a Maximum Up to Rs. 1.5 Lakhs"
+    },
+    {
+      "treatment": "Stem cell therapy: Hematopoietic stem cells for bone marrow transplant for haematological conditions to be covered",
+      "limit_amount": null,
+      "clause_text": "Up to to Rs. 15L: Up to 50% of Sum Insured subject to Maximum of Rs. 2.5 Lakhs; 25L ,50L and 1 CR: Subject to a Maximum Up to Rs. 3.5 Lakhs; 2CR , 3Cr and 5CR: Subject to a Maximum Up to Rs. 5 Lakhs"
+    }
+  ],
+  "waiting_periods": [
+    {
+      "condition": "Pre-existing Disease (PED)",
+      "months": 36,
+      "clause_text": "Expenses related to the treatment of a pre-existing Disease (PED) and its direct complications shall be excluded until the expiry of 36 months of continuous coverage after the date of inception of the first policy with us."
+    },
+    {
+      "condition": "90 Days Waiting Period: Diabetes Mellitus, Hypertension, Cardiac Conditions",
+      "months": null,
+      "clause_text": "Expenses related to the treatment of the following listed conditions, surgeries / treatments shall be excluded until the expiry of Ninety Days / 24 / 36 months of continuous coverage, as may be the case after the date of inception of the first policy with the insurer. This exclusion shall not be applicable for claims arising due to an accident. i. 90 Days Waiting Period: 1. Diabetes Mellitus 2. Hypertension 3. Cardiac Conditions"
+    },
+    {
+      "condition": "24 Months waiting period: 1. All internal and external benign tumours, cysts, polyps of any kind, including benign breast lumps 2. Benign ear, nose, throat disorders 3. Benign prostate hypertrophy 4. Cataract and age related eye ailments 5. Gastric/ Duodenal Ulcer 6. Gout and Rheumatism 7. Hernia of all types 8. Hydrocele 9. Non Infective Arthritis 10. Piles, Fissures and Fistula in anus 11. Pilonidal sinus, Sinusitis and related disorders 12. Prolapse inter Vertebral Disc and Spinal Diseases unless arising from accident 13. Skin Disorders 14. Stone in Gall Bladder and Bile duct, excluding malignancy 15. Stones in Urinary system 16. Treatment for Menorrhagia/Fibromyoma, Myoma and Prolapsed uterus 17. Varicose Veins and Varicose Ulcers 18. Puberty and Menopause related Disorders 19. Internal Congenital Diseases",
+      "months": 24,
+      "clause_text": "ii. 24 Months waiting period: 1. All internal and external benign tumours, cysts, polyps of any kind, including benign breast lumps 2. Benign ear, nose, throat disorders 3. Benign prostate hypertrophy 4. Cataract and age related eye ailments 5. Gastric/ Duodenal Ulcer 6. Gout and Rheumatism 7. Hernia of all types 8. Hydrocele 9. Non Infective Arthritis 10. Piles, Fissures and Fistula in anus 11. Pilonidal sinus, Sinusitis and related disorders 12. Prolapse inter Vertebral Disc and Spinal Diseases unless arising from accident 13. Skin Disorders 14. Stone in Gall Bladder and Bile duct, excluding malignancy 15. Stones in Urinary system 16. Treatment for Menorrhagia/Fibromyoma, Myoma and Prolapsed uterus 17. Varicose Veins and Varicose Ulcers 18. Puberty and Menopause related Disorders 19. Internal Congenital Diseases"
+    },
+    {
+      "condition": "36 Months waiting period: 1. Joint Replacement due to Degenerative Condition 2. Age-related Osteoarthritis & Osteoporosis 3. Treatment of mental illness 4. Age Related Macular Degeneration (ARMD) 5. Genetic diseases or disorders 6. External Congenital Diseases",
+      "months": 36,
+      "clause_text": "iii. 36 Months waiting period: 1. Joint Replacement due to Degenerative Condition 2. Age-related Osteoarthritis & Osteoporosis 3. Treatment of mental illness 4. Age Related Macular Degeneration (ARMD) 5. Genetic diseases or disorders 6. External Congenital Diseases"
+    },
+    {
+      "condition": "First Thirty Days Waiting Period (any illness except accident)",
+      "months": null,
+      "clause_text": "Expenses related to the treatment of any illness within 30 days from the first policy commencement date shall be excluded except claims arising due to an accident, provided the same are covered."
+    },
+    {
+      "condition": "Optional Cover I: Revision in Limit of Cataract",
+      "months": 36,
+      "clause_text": "Benefit of this optional cover will be available after the expiry of 36 months from the date of opting this cover"
+    }
+  ]
+}

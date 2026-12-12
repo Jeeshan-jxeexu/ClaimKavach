@@ -1,0 +1,65 @@
+{
+  "insurer": "ICICI Lombard General Insurance Company Limited",
+  "product_name": "Arogya Sanjeevani Policy",
+  "sum_insured": null,
+  "room_rent_limit": {
+    "type": "percent_of_si",
+    "value": 2.0,
+    "max_per_day": 5000.0,
+    "category_name": null,
+    "clause_text": "Room Rent, Boarding, Nursing Expenses as provided by the Hospital / Nursing Home up to 2% of the sum insured subject to maximum of Rs.5000/- per day."
+  },
+  "icu_limit": {
+    "type": "percent_of_si",
+    "value": 5.0,
+    "max_per_day": 10000.0,
+    "category_name": null,
+    "clause_text": "Intensive Care Unit (ICU) / Intensive Cardiac Care Unit (ICCU) expenses up to 5% of sum insured subject to maximum of Rs.10,000/- per day."
+  },
+  "copay_percent": 5.0,
+  "copay_clause": "Each and every claim under the Policy shall be subject to a Copayment of 5% applicable to claim amount admissible and payable as per the terms and conditions of the Policy. The amount payable shall be after deduction of the copayment.",
+  "proportionate_deduction_exceptions": [
+    "pharmacy"
+  ],
+  "proportionate_deduction_clause": "In case of admission to a room/ICU/ICCU at rates exceeding the aforesaid limits, the reimbursement/payment of all other expenses incurred at the Hospital, except for cost of medicines, shall be affected in the same proportion as the admissible rate per day bears to the actual rate per day of Room Rent/ICU/ICCU charges.",
+  "consumables_covered": false,
+  "sub_limits": [
+    {
+      "treatment": "Cataract Treatment",
+      "limit_amount": 40000.0,
+      "clause_text": "The Company shall indemnify medical expenses incurred for treatment of Cataract, subject to a limit of 25% of Sum Insured orRs.40,000/-, whichever is lower, per each eye in one policy year."
+    },
+    {
+      "treatment": "Road Ambulance",
+      "limit_amount": 2000.0,
+      "clause_text": "Expenses incurred on road Ambulance subject to a maximum of Rs.2000/- per hospitalization."
+    },
+    {
+      "treatment": "Uterine Artery Embolization and HIFU (High intensity focused ultrasound), Balloon Sinuplasty, Deep Brain stimulation, Oral chemotherapy, Immunotherapy- Monoclonal Antibody to be given as injection, Intra vitreal injections, Robotic surgeries, Stereotactic radio surgeries, Bronchical Thermoplasty, Vaporisation of the prostrate (Green laser treatment or holmium laser treatment), IONM - (Intra Operative Neuro Monitoring), Stem cell therapy: Hematopoietic stem cells for bone marrow transplant for haematological conditions",
+      "limit_amount": null,
+      "clause_text": "The following procedures will be covered (wherever medically indicated) either as in patient or as part of day care treatment in a hospital up to 50% of Sum Insured, specified in the policy schedule, during the policy period: A. Uterine Artery Embolization and HIFU (High intensity focused ultrasound) B. Balloon Sinuplasty C. Deep Brain stimulation D. Oral chemotherapy E. Immunotherapy- Monoclonal Antibody to be given as injection F. Intra vitreal injections G. Robotic surgeries H. Stereotactic radio surgeries I. Bronchical Thermoplasty J. Vaporisation of the prostrate (Green laser treatment or holmium laser treatment) K. IONM - (Intra Operative Neuro Monitoring) L. Stem cell therapy: Hematopoietic stem cells for bone marrow transplant for haematological conditions to be covered."
+    }
+  ],
+  "waiting_periods": [
+    {
+      "condition": "Pre-Existing Diseases (PED) and its direct complications",
+      "months": 48,
+      "clause_text": "Expenses related to the treatment of a pre-existing Disease (PED) and its direct complications shall be excluded until the expiry of 48 months of continuous coverage after the date of inception of the first policy with us."
+    },
+    {
+      "condition": "Any illness within 30 days from the first policy commencement date (except claims arising due to an accident, provided the same are covered) (First Thirty Days Waiting Period - Code- Excl03; 30 days waiting period not converted to months).",
+      "months": null,
+      "clause_text": "Expenses related to the treatment of any illness within 30 days from the first policy commencement date shall be excluded except claims arising due to an accident, provided the same are covered."
+    },
+    {
+      "condition": "Benign ENT disorder, Tonsillectomy, Adenoidectomy, Mastoidectomy, Tympanoplasty, Hysterectomy, All internal and external benign tumours, cysts, polyps of any kind, including benign breast lumps, Benign prostate hypertrophy, Cataract and age related eye ailments, Gastric/ Duodenal Ulcer, Gout and Rheumatism, Hernia of all types, Hydrocele, Non Infective Arthritis, Piles, Fissures and Fistula in anus, Pilonidal sinus, Sinusitis and related disorders, Prolapse inter Vertebral Disc and Spinal Diseases unless arising from accident, Calculi in urinary system, Gall Bladder and Bile duct, excluding malignancy, Varicose Veins and Varicose Ulcers, Internal Congenital Anomalies",
+      "months": 24,
+      "clause_text": "Expenses related to the treatment of the following listed conditions, surgeries/treatments shall be excluded until the expiry of 24/48 months of continuous coverage, as may be the case after the date of inception of the first policy with the insurer. This exclusion shall not be applicable for claims arising due to an accident. i. 24 Months waiting period 1. Benign ENT disorder 2. Tonsillectomy 3. Adenoidectomy 4. Mastoidectomy 5. Tympanoplasty 6. Hysterectomy 7. All internal and external benign tumours, cysts, polyps of any kind, including benign breast lumps 8. Benign prostate hypertrophy 9. Cataract and age related eye ailments 10. Gastric/ Duodenal Ulcer 11. Gout and Rheumatism 12. Hernia of all types 13. Hydrocele 14. Non Infective Arthritis 15. Piles, Fissures and Fistula in anus 16. Pilonidal sinus, Sinusitis and related disorders 17. Prolapse inter Vertebral Disc and Spinal Diseases unless arising from accident 18. Calculi in urinary system, Gall Bladder and Bile duct, excluding malignancy. 19. Varicose Veins and Varicose Ulcers 20. Internal Congenital Anomalies"
+    },
+    {
+      "condition": "Treatment for joint replacement unless arising from accident, Age-related Osteoarthritis & Osteoporosis",
+      "months": 48,
+      "clause_text": "Expenses related to the treatment of the following listed conditions, surgeries/treatments shall be excluded until the expiry of 24/48 months of continuous coverage, as may be the case after the date of inception of the first policy with the insurer. This exclusion shall not be applicable for claims arising due to an accident. ii. 48 Months waiting period 1. Treatment for joint replacement unless arising from accident 2. Age-related Osteoarthritis & Osteoporosis"
+    }
+  ]
+}
