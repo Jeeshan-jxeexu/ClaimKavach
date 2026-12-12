@@ -15,20 +15,28 @@ import streamlit as st
 st.set_page_config(page_title="ClaimKavach", page_icon="🛡️", layout="wide")
 
 from config import LANGUAGES, SAMPLES_DIR, format_inr  # noqa: E402
-from engine import admission_guard, admission_summary, eligible_rate, next_room_cost  # noqa: E402
-from gemini_client import (  # noqa: E402
-    GeminiError, explain, extract_policy, extract_tariff, load_demo, save_demo,
+from engine import (  # noqa: E402
+    admission_guard, admission_summary, bill_summary, check_bill, eligible_rate,
+    linked_categories, next_room_cost,
 )
-from models import LineItem, PolicyExtract, RoomCheck, TariffExtract  # noqa: E402
+from gemini_client import (  # noqa: E402
+    GeminiError, explain, extract_bill, extract_policy, extract_tariff, load_demo, save_demo,
+)
+from models import BillExtract, LineItem, PolicyExtract, RoomCheck, TariffExtract  # noqa: E402
 from pii_shield import shield_image_bytes  # noqa: E402
 
 GREEN, RED = "#1a7f37", "#cf222e"
 
+# Demo policy -> (demo cache name, sample PDF, sample name used for tariff/bill photos)
 DEMO_POLICIES = {
-    "New India Floater (demo)": ("policy_new_india", "Prospectus New India Floater Mediclaim final.pdf"),
-    "Arogya Sanjeevani (demo)": ("policy_arogya", "arogya-sanjeevani-policy-policy-wordings.pdf"),
+    "New India Floater (demo)": ("policy_new_india", "Prospectus New India Floater Mediclaim final.pdf", "sri_varuna"),
+    "Arogya Sanjeevani (demo)": ("policy_arogya", "arogya-sanjeevani-policy-policy-wordings.pdf", "netra_care"),
 }
 UPLOAD_POLICY = "Upload policy PDF"
+CATEGORY_NAMES = {
+    "doctor_fees": "doctor fees", "nursing": "nursing", "ot_charges": "OT charges", "other": "other charges",
+    "pharmacy": "medicines", "consumables": "consumables", "implants": "implants", "diagnostics": "tests",
+}
 
 
 # ---------------------------------------------------------------------------
@@ -75,19 +83,22 @@ def cached_explain(items_json: str, totals_json: str, lang: str, context: str) -
         return None, str(err)
 
 
-def show_explanation(items: list, totals: dict, lang: str, context: str,
-                     fallback_headline: str, fallback_text: str) -> None:
-    """Explanation box with Gemini's words, or our own English text if Gemini is unavailable."""
+def get_explanation(items: list, totals: dict, lang: str, context: str) -> tuple[dict | None, str | None]:
     items_json = json.dumps([i.model_dump() if hasattr(i, "model_dump") else i for i in items],
                             ensure_ascii=False)
+    with st.spinner("Gemini is writing the explanation…"):
+        return cached_explain(items_json, json.dumps(totals), lang, context)
+
+
+def explanation_box(data: dict | None, error: str | None, lang: str, fallback_headline: str,
+                    fallback_text: str, show_questions: bool = True) -> None:
+    """Gemini's explanation, or our own English summary if Gemini is unavailable."""
     with st.container(border=True):
-        with st.spinner("Gemini is writing the explanation…"):
-            data, error = cached_explain(items_json, json.dumps(totals), lang, context)
         if data:
             gemini_badge()
             st.markdown(f"#### {data['headline']}")
             st.write(data["explanation"])
-            if data["questions_to_ask_billing_desk"]:
+            if show_questions and data["questions_to_ask_billing_desk"]:
                 st.markdown("**Ask the billing desk:**")
                 for q in data["questions_to_ask_billing_desk"]:
                     st.markdown(f"- {q}")
@@ -99,17 +110,27 @@ def show_explanation(items: list, totals: dict, lang: str, context: str,
             play_voice(f"{fallback_headline} {fallback_text}", "en")
 
 
-def describe_room_limit(policy: PolicyExtract) -> str:
-    limit = policy.room_rent_limit
-    rate = eligible_rate(policy)
-    if limit.type == "percent_of_si":
+def describe_limit(policy: PolicyExtract, which: str = "room") -> str:
+    limit = policy.room_rent_limit if which == "room" else policy.icu_limit
+    if limit.type == "percent_of_si" and limit.value is not None:
+        rate = (policy.sum_insured or 0) * limit.value / 100
+        if limit.max_per_day:
+            rate = min(rate, limit.max_per_day)
         cap = f", max {format_inr(limit.max_per_day)}" if limit.max_per_day else ""
         return f"{limit.value:g}% of sum insured{cap} = {format_inr(rate)}/day"
     if limit.type == "fixed_amount":
-        return f"{format_inr(rate)}/day"
+        return f"{format_inr(limit.value)}/day"
     if limit.type == "category":
         return f"Room category: {limit.category_name}"
-    return "No room rent limit"
+    return "No limit"
+
+
+def show_masked_pair(doc: dict) -> None:
+    if doc.get("original") is None:
+        return
+    left, right = st.columns(2)
+    left.image(doc["original"], caption="Your photo (stays on this computer)", width="stretch")
+    right.image(doc["masked"], caption=f"What Gemini sees — {doc['method']}", width="stretch")
 
 
 # ---------------------------------------------------------------------------
@@ -119,7 +140,7 @@ def get_policy(choice: str, uploaded, demo_mode: bool) -> PolicyExtract | None:
     """Policy from the demo cache, the sample PDF, or the user's upload."""
     try:
         if choice in DEMO_POLICIES:
-            demo_name, pdf_name = DEMO_POLICIES[choice]
+            demo_name, pdf_name, _ = DEMO_POLICIES[choice]
             try:
                 return load_demo(demo_name, PolicyExtract)
             except GeminiError:
@@ -141,19 +162,40 @@ def get_policy(choice: str, uploaded, demo_mode: bool) -> PolicyExtract | None:
     return None
 
 
-def read_image_document(kind: str, uploaded, sample_png: str, demo_name: str,
-                        demo_mode: bool, show_masked: bool, schema, extractor):
-    """Shared path for tariffs and bills: PII Shield -> Gemini -> validated model."""
+def read_image_document(uploaded, sample_png: str, demo_name: str, demo_mode: bool, schema, extractor) -> dict:
+    """Shared path for tariffs and bills: PII Shield -> Gemini -> validated model.
+
+    Returns {"model", "original", "masked", "method", "source"}. In demo mode without an
+    upload, the sample is still masked locally (to show the shield) but the saved
+    Gemini result is loaded instead of calling Gemini.
+    """
+    sample_path = SAMPLES_DIR / sample_png
+    if uploaded is not None:
+        data, source = uploaded.getvalue(), uploaded.name
+    elif sample_path.exists():
+        data, source = sample_path.read_bytes(), f"sample {sample_png}"
+    else:
+        data, source = None, "demo"
+    doc = {"original": None, "masked": None, "method": "", "source": source}
+    masked_png = None
+    if data is not None:
+        masked_png, doc["original"], doc["masked"], doc["method"] = shield(data)
     if demo_mode and uploaded is None:
-        return load_demo(demo_name, schema)
-    data = uploaded.getvalue() if uploaded is not None else (SAMPLES_DIR / sample_png).read_bytes()
-    masked_png, original, masked, method = shield(data)
-    if show_masked:
-        left, right = st.columns(2)
-        left.image(original, caption="Your photo (stays on this computer)", width="stretch")
-        right.image(masked, caption=f"What Gemini sees — {method}", width="stretch")
-    with st.spinner("Gemini is reading…"):
-        return extractor(masked_png, "image/png")
+        doc["model"] = load_demo(demo_name, schema)
+    else:
+        with st.spinner("Gemini is reading…"):
+            doc["model"] = extractor(masked_png, "image/png")
+    return doc
+
+
+def run_reader(state_key: str, what: str, **kwargs) -> None:
+    """Call read_image_document and store the result, showing errors instead of crashing."""
+    try:
+        st.session_state[state_key] = read_image_document(**kwargs)
+    except GeminiError as err:
+        st.error(f"Could not read the {what}: {err}")
+    except Exception as err:
+        st.error(f"Something went wrong reading the {what}: {type(err).__name__}: {err}")
 
 
 # ---------------------------------------------------------------------------
@@ -179,11 +221,12 @@ with st.sidebar:
         st.divider()
         gemini_badge()
         st.markdown(f"**{policy.product_name or 'Policy'}**  \n{policy.insurer or ''}")
-        st.markdown(f"🛏️ **Room:** {describe_room_limit(policy)}")
+        st.markdown(f"🛏️ **Room:** {describe_limit(policy)}")
         st.markdown(f"💸 **Co-pay:** {policy.copay_percent:g}%")
-        exempt = ", ".join(policy.proportionate_deduction_exceptions) or "none"
-        st.markdown(f"🛡️ **Not cut if room is too costly:** {exempt}")
+        exempt = ", ".join(CATEGORY_NAMES.get(c, c) for c in policy.proportionate_deduction_exceptions) or "none"
+        st.markdown(f"🛡️ **Never cut for room choice:** {exempt}")
 
+sample = DEMO_POLICIES[choice][2] if choice in DEMO_POLICIES else "sri_varuna"
 
 # ---------------------------------------------------------------------------
 # Header and tabs
@@ -223,24 +266,20 @@ with tab_guard:
         tariff_file = st.file_uploader("Photo of the hospital room tariff", type=["png", "jpg", "jpeg"],
                                        key="tariff_upload")
         if tariff_file is None:
-            st.caption("No photo? We will use the sample Sri Varuna tariff.")
+            st.caption(f"No photo? We will use the sample tariff ({sample.replace('_', ' ').title()}).")
         days = st.number_input("Expected days in hospital", min_value=1, max_value=60, value=4)
         est_linked = st.number_input("Estimated doctor / OT / nursing charges (₹)", min_value=0,
                                      step=1000, value=76800)
         est_meds = st.number_input("Estimated medicines / tests (₹)", min_value=0, step=1000, value=20000,
                                    help="Counted as medicines (pharmacy).")
         if st.button("Check all rooms", type="primary", width="stretch"):
-            try:
-                st.session_state["tariff"] = read_image_document(
-                    "tariff", tariff_file, "tariff_sri_varuna.png", "tariff_sri_varuna",
-                    demo_mode, show_masked, TariffExtract, extract_tariff)
-            except GeminiError as err:
-                st.error(f"Could not read the tariff: {err}")
-            except Exception as err:
-                st.error(f"Something went wrong reading the tariff: {type(err).__name__}: {err}")
+            run_reader("tariff_doc", "tariff", uploaded=tariff_file, sample_png=f"tariff_{sample}.png",
+                       demo_name=f"tariff_{sample}", demo_mode=demo_mode,
+                       schema=TariffExtract, extractor=extract_tariff)
 
     with right:
-        tariff: TariffExtract | None = st.session_state.get("tariff")
+        doc = st.session_state.get("tariff_doc")
+        tariff: TariffExtract | None = doc["model"] if doc else None
         if tariff is None:
             st.info("Upload a tariff photo (or use the sample) and press **Check all rooms**.")
         elif not tariff.room_options:
@@ -267,19 +306,20 @@ with tab_guard:
             )
             st.write("")
             gemini_badge()
-            st.caption(f"Rooms read from: {tariff.hospital_name or 'tariff photo'}")
+            st.caption(f"Rooms read from: {tariff.hospital_name or doc['source']}")
             engine_badge()
             rooms_table(rows)
             if best.copay:
                 st.caption(f"Co-pay of about {format_inr(best.copay)} applies whichever room you choose.")
 
             items, totals = admission_summary(rows)
+            data, error = get_explanation(items, totals, lang, "admission")
             fallback = (f"Your policy pays up to {format_inr(best.eligible_rate)} per day for the room. "
                         f"Rooms above that also cut doctor, OT and nursing charges in the same ratio."
                         if best.eligible_rate is not None else "Your policy has no room rent limit.")
             headline = f"Choose {best.category}" + (
                 f" — {nxt.category} would cost you {format_inr(extra)} more." if nxt else ".")
-            show_explanation(items, totals, lang, "admission", headline, fallback)
+            explanation_box(data, error, lang, headline, fallback)
 
             with st.expander("📜 Policy clause (exact words)"):
                 st.markdown("**Room rent limit**")
@@ -288,8 +328,133 @@ with tab_guard:
                     st.markdown("**Proportionate deduction**")
                     st.write(policy.proportionate_deduction_clause)
 
-with tab_bill:
-    st.info("Bill Watch is coming in the next phase.")
+            if show_masked:
+                with st.expander("👁️ What Gemini sees", expanded=False):
+                    show_masked_pair(doc)
 
+
+# ---------------------------------------------------------------------------
+# Bill Watch
+# ---------------------------------------------------------------------------
+with tab_bill:
+    st.subheader("During the stay: check the interim bill")
+    up_col, btn_col = st.columns([3, 1], vertical_alignment="bottom")
+    bill_file = up_col.file_uploader("Photo of the interim or final bill", type=["png", "jpg", "jpeg"],
+                                     key="bill_upload")
+    if btn_col.button("Check my bill", type="primary", width="stretch"):
+        run_reader("bill_doc", "bill", uploaded=bill_file, sample_png=f"bill_{sample}.png",
+                   demo_name=f"bill_{sample}", demo_mode=demo_mode,
+                   schema=BillExtract, extractor=extract_bill)
+    if bill_file is None:
+        st.caption(f"No photo? We will use the sample bill ({sample.replace('_', ' ').title()}).")
+
+    bill_doc = st.session_state.get("bill_doc")
+    if bill_doc is None:
+        st.info("Upload a bill photo (or use the sample) and press **Check my bill**.")
+    else:
+        bill: BillExtract = bill_doc["model"]
+        if show_masked:
+            show_masked_pair(bill_doc)
+
+        result = check_bill(policy, bill)
+        share = result.total_at_risk / result.total_bill if result.total_bill else 0.0
+
+        engine_badge()
+        big, m1, m2 = st.columns([2, 1, 1])
+        big.markdown(
+            f"""<div style="font-size:1rem;color:#57606a">Likely to be cut by the insurer</div>
+            <div style="font-size:3rem;font-weight:800;color:{RED};line-height:1.1">{format_inr(result.total_at_risk)}</div>""",
+            unsafe_allow_html=True,
+        )
+        m1.metric("Total bill", format_inr(result.total_bill))
+        m2.metric("Likely payable by insurer", format_inr(result.payable))
+        st.progress(min(share, 1.0), text=f"{share:.0%} of this bill is at risk")
+
+        if result.findings:
+            df = pd.DataFrame([{
+                "Item": f.item, "Charged": f.amount, "At risk": f.risk_amount,
+                "Why": f.reason, "Policy clause": f.clause_text or "—", "What you can do": f.fix,
+            } for f in result.findings])
+            st.dataframe(
+                df.style.format({"Charged": format_inr, "At risk": format_inr})
+                  .map(lambda _: f"color: {RED}; font-weight: 700", subset=["At risk"]),
+                hide_index=True, width="stretch",
+                column_config={"Why": st.column_config.TextColumn(width="large"),
+                               "Policy clause": st.column_config.TextColumn(width="medium")},
+            )
+        else:
+            st.success("Nothing in this bill looks likely to be cut. 🎉")
+
+        items, totals = bill_summary(result)
+        data, error = get_explanation(items, totals, lang, "bill")
+
+        st.markdown("### 🙋 Ask the billing desk")
+        questions = (data or {}).get("questions_to_ask_billing_desk") or list(
+            dict.fromkeys(f.fix for f in result.findings))
+        for q in questions:
+            st.markdown(f"- {q}")
+
+        if bill.missing_documents:
+            st.markdown("### 📎 Documents to collect")
+            gemini_badge()
+            for d in bill.missing_documents:
+                st.markdown(f"- {d}")
+
+        fallback_headline = f"{format_inr(result.total_at_risk)} of your {format_inr(result.total_bill)} bill may be cut."
+        fallback_text = " ".join(
+            f"{f.item}: {format_inr(f.risk_amount)}." for f in sorted(result.findings, key=lambda f: -f.risk_amount)[:4])
+        explanation_box(data, error, lang, fallback_headline, fallback_text, show_questions=False)
+
+
+# ---------------------------------------------------------------------------
+# Policy X-Ray
+# ---------------------------------------------------------------------------
 with tab_xray:
-    st.info("Policy X-Ray is coming in the next phase.")
+    st.subheader(f"Policy X-Ray: {policy.product_name or 'your policy'}")
+    gemini_badge()
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Sum insured", format_inr(policy.sum_insured), border=True)
+    room_rate = eligible_rate(policy)
+    c2.metric("Room rent limit / day", format_inr(room_rate) if room_rate else "No cap", border=True,
+              help=describe_limit(policy))
+    c3.metric("ICU limit", describe_limit(policy, "icu"), border=True)
+    c4.metric("Co-pay", f"{policy.copay_percent:g}%", border=True)
+
+    linked = linked_categories(policy)
+    exempt_col, cut_col = st.columns(2)
+    with exempt_col:
+        st.markdown("#### ✅ Never cut because of your room choice")
+        exempt = [CATEGORY_NAMES.get(c, c) for c in policy.proportionate_deduction_exceptions]
+        st.write(", ".join(exempt) if exempt else "Nothing: every linked charge can be cut.")
+        st.markdown("#### ✂️ Cut in proportion if your room is above the limit")
+        st.write(", ".join(CATEGORY_NAMES.get(c, c) for c in sorted(linked)))
+    with cut_col:
+        st.markdown("#### 🧴 Consumables")
+        st.write("Covered by this policy." if policy.consumables_covered
+                 else "Not covered: gloves, masks and similar items are paid by you.")
+
+    if policy.waiting_periods:
+        st.markdown("#### ⏳ Waiting periods")
+        st.dataframe(pd.DataFrame([{"Condition": w.condition, "Months": w.months} for w in policy.waiting_periods]),
+                     hide_index=True, width="stretch")
+    if policy.sub_limits:
+        st.markdown("#### 📏 Sub-limits")
+        st.dataframe(pd.DataFrame([{"Treatment": s.treatment, "Limit": format_inr(s.limit_amount)}
+                                   for s in policy.sub_limits]), hide_index=True, width="stretch")
+
+    st.markdown("#### 📜 Exact clauses")
+    clauses = [
+        ("Room rent limit", policy.room_rent_limit.clause_text),
+        ("ICU limit", policy.icu_limit.clause_text),
+        ("Co-pay", policy.copay_clause),
+        ("Proportionate deduction", policy.proportionate_deduction_clause),
+        *[(f"Waiting period: {w.condition}", w.clause_text) for w in policy.waiting_periods],
+        *[(f"Sub-limit: {s.treatment}", s.clause_text) for s in policy.sub_limits],
+    ]
+    for title, text in clauses:
+        if text:
+            with st.expander(title):
+                st.write(text)
+
+st.divider()
+st.caption("ClaimKavach gives guidance only, not legal or financial advice. The insurer / TPA makes the final decision.")
