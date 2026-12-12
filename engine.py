@@ -16,7 +16,7 @@ Rules, applied in order:
 
 from config import format_inr
 from models import (
-    BillCheck, BillExtract, Category, Finding, LineItem, PolicyExtract,
+    BillCheck, BillExtract, Finding, LineItem, PolicyExtract,
     RoomCheck, TariffExtract,
 )
 
@@ -204,6 +204,23 @@ def next_room_cost(rows: list[RoomCheck]) -> tuple[RoomCheck, RoomCheck | None, 
         return best, None, 0.0
     nxt = pricier[0]
     return best, nxt, nxt.total_at_risk - best.total_at_risk
+
+
+def admission_summary(rows: list[RoomCheck]) -> tuple[list[dict], dict[str, float]]:
+    """Items and totals handed to Gemini's explain() for the Admission Guard."""
+    best, nxt, extra = next_room_cost(rows)
+    items = [{"room": r.category, "rate_per_day": r.rate_per_day, "total_at_risk": r.total_at_risk,
+              "recommended": r.recommended} for r in rows]
+    totals = {"recommended_room_at_risk": best.total_at_risk}
+    if nxt is not None:
+        totals["next_room_costs_more_by"] = extra
+    return items, totals
+
+
+def bill_summary(result: BillCheck) -> tuple[list[Finding], dict[str, float]]:
+    """Items and totals handed to Gemini's explain() for Bill Watch."""
+    totals = {"total_bill": result.total_bill, "total_at_risk": result.total_at_risk, "payable": result.payable}
+    return result.findings, totals
 
 
 if __name__ == "__main__":
