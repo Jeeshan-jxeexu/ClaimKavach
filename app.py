@@ -14,7 +14,7 @@ import streamlit as st
 
 st.set_page_config(page_title="ClaimKavach", page_icon="🛡️", layout="wide")
 
-from config import LANGUAGES, SAMPLES_DIR, format_inr  # noqa: E402
+from config import LANGUAGE_NAMES, LANGUAGES, SAMPLES_DIR, format_inr  # noqa: E402
 from engine import (  # noqa: E402
     admission_guard, admission_summary, bill_summary, check_bill, eligible_rate,
     linked_categories, next_room_cost,
@@ -24,6 +24,7 @@ from gemini_client import (  # noqa: E402
 )
 from models import BillExtract, LineItem, PolicyExtract, RoomCheck, TariffExtract  # noqa: E402
 from pii_shield import shield_image_bytes  # noqa: E402
+from voice_orb import render_voice_orb  # noqa: E402
 
 GREEN, RED = "#1a7f37", "#cf222e"
 
@@ -60,11 +61,16 @@ def text_to_mp3(text: str, lang: str) -> bytes:
 
 
 def play_voice(text: str, lang: str) -> None:
-    """Voice must never crash the app."""
+    """Speak the explanation through the Voice Orb. Voice must never crash the app."""
     try:
-        st.audio(text_to_mp3(text, lang), format="audio/mp3")
+        mp3 = text_to_mp3(text, lang)
     except Exception:
         st.caption("🔇 Voice is not available right now (it needs internet).")
+        return
+    try:
+        render_voice_orb(mp3, f"Listen in {LANGUAGE_NAMES.get(lang, 'English')}")
+    except Exception:
+        st.audio(mp3, format="audio/mp3")  # plain player if the orb cannot render
 
 
 @st.cache_data(show_spinner=False)
