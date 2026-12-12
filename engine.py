@@ -25,7 +25,7 @@ ALWAYS_LINKED: set[str] = {"doctor_fees", "nursing", "ot_charges", "other"}
 # Categories that are cut unless the policy lists them as exceptions.
 EXEMPTABLE: set[str] = {"pharmacy", "consumables", "implants", "diagnostics"}
 # Words that mark a non-payable item as a consumable (rescued by a consumables cover).
-CONSUMABLE_WORDS = ("glove", "mask", "syringe", "cotton", "gauze", "ppe", "consumable", "sanitizer", "kit")
+CONSUMABLE_WORDS = ("glove", "mask", "syringe", "cotton", "gauze", "ppe", "consumable", "sanitizer")
 
 
 # ---------------------------------------------------------------------------
