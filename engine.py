@@ -212,6 +212,9 @@ def admission_summary(rows: list[RoomCheck]) -> tuple[list[dict], dict[str, floa
     items = [{"room": r.category, "rate_per_day": r.rate_per_day, "total_at_risk": r.total_at_risk,
               "recommended": r.recommended} for r in rows]
     totals = {"recommended_room_at_risk": best.total_at_risk}
+    if best.eligible_rate is not None:
+        # Lets Gemini say "your policy pays up to ₹3,000 a day" with a number we calculated.
+        totals["policy_pays_room_rent_per_day_up_to"] = best.eligible_rate
     if nxt is not None:
         totals["next_room_costs_more_by"] = extra
     return items, totals

@@ -1,6 +1,28 @@
+# ClaimKavach design tokens: cream paper, navy ink, saffron brand, green safe, red danger, purple AI.
 [theme]
 base = "light"
-primaryColor = "#1a7f37"
+primaryColor = "#0F2A3D"
+backgroundColor = "#FAF6EE"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#0F2A3D"
+linkColor = "#0F2A3D"
+borderColor = "#E7DCC6"
+greenColor = "#1A7F37"
+redColor = "#C62828"
+orangeColor = "#E8891C"
+violetColor = "#6B4FBB"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Fraunces:https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+baseFontSize = 17
+baseRadius = "12px"
+showWidgetBorder = true
+
+[theme.sidebar]
+backgroundColor = "#F1E9D8"
+secondaryBackgroundColor = "#FFFFFF"
+
+[client]
+toolbarMode = "minimal"
 
 [browser]
 gatherUsageStats = false
