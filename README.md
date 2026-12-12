@@ -49,7 +49,7 @@ All calls use `response_mime_type="application/json"`, a Pydantic `response_sche
 4. **Non-payable items** (admission kit, registration, attendant, gloves, masks…) are lost in full, unless consumables are covered.
 5. **Co-pay** is taken last, on whatever is still admissible.
 
-### Test results (`python -m pytest -v`: 13 passed)
+### Test results (`python -m pytest -v`: 14 passed)
 
 | Case | Policy | Result |
 |---|---|---|
@@ -89,3 +89,12 @@ On Windows with Smart App Control, always use `python -m ...`; the `.exe` launch
 - Room limits stated as a room *category* ("single private AC room") have no rupee value and are not costed.
 - Non-payable classification follows the usual IRDAI list; each policy's annexure can differ.
 - Sample hospitals, patients and bills are fictional.
+
+## Team
+
+| Person | Role | Files |
+|---|---|---|
+| _(add name)_ | Gemini calls, prompts, schema validation, Kannada/Hindi explanation | `gemini_client.py`, `prompts.py` |
+| _(add name)_ | Streamlit UI: upload screens, ₹-at-risk meter, findings, language switch | `app.py`, `ui.py` |
+| _(add name)_ | Rules engine and its tests | `engine.py`, `tests/` |
+| _(add name)_ | PII Shield, sample documents, README, demo script | `pii_shield.py`, `README.md`, `samples/` |

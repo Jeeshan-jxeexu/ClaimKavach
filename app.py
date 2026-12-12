@@ -95,7 +95,7 @@ def explanation_card(items: list, totals: dict, lang: str, context: str,
                      fallback_headline: str, fallback_text: str, show_questions: bool = True) -> dict | None:
     """Plain-language card: Gemini's words if available, otherwise our own English summary."""
     items_json = json.dumps([i.model_dump() if hasattr(i, "model_dump") else i for i in items], ensure_ascii=False)
-    with st.spinner("Writing the explanation…"):
+    with st.spinner("Gemini is writing the explanation…"):
         data, _error = cached_explain(items_json, json.dumps(totals), lang, context)
     with st.container(border=True):
         if data:
@@ -180,7 +180,7 @@ def read_document(kind: str, what: str, source: str | None, data: bytes | None, 
         if demo_mode and source == "sample":
             model = load_demo(demo_name, schema)
         else:
-            with st.spinner("Reading the photo…"):
+            with st.spinner("Gemini is reading the photo…"):
                 model = extractor(masked_png, "image/png")
         st.session_state[f"{kind}_{choice}"] = {"model": model, "original": original, "masked": masked,
                                                 "method": method}
@@ -222,13 +222,13 @@ def get_policy(choice: str, uploaded, demo_mode: bool) -> PolicyExtract | None:
             except GeminiError:
                 if demo_mode:
                     raise
-            with st.spinner("Reading the policy…"):
+            with st.spinner("Gemini is reading the policy…"):
                 policy = extract_policy((SAMPLES_DIR / pdf_name).read_bytes())
             save_demo(demo_name, policy)
             return policy
         if uploaded is None:
             return None
-        with st.spinner("Reading the policy…"):
+        with st.spinner("Gemini is reading the policy…"):
             return extract_policy(uploaded.getvalue())
     except Exception:
         st.error("We couldn't read this policy file. Try another PDF, or choose a demo policy.")
@@ -407,7 +407,7 @@ with tab_bill:
             show_html(receipt_html(result.findings, result.total_at_risk))
 
         items, totals = bill_summary(result)
-        with st.spinner("Writing the explanation…"):
+        with st.spinner("Gemini is writing the explanation…"):
             data_bill, _ = cached_explain(json.dumps([f.model_dump() for f in items], ensure_ascii=False),
                                           json.dumps(totals), lang, "bill")
         with st.container(border=True):
