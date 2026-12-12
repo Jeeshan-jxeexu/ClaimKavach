@@ -11,11 +11,15 @@ Run: python gemini_client.py   (extracts both sample policies and prints key fie
 
 import hashlib
 import json
+import logging
 import re
+import time
+from datetime import datetime
 from pathlib import Path
 from typing import TypeVar
 
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
 from pydantic import BaseModel, ValidationError
 
@@ -27,9 +31,46 @@ T = TypeVar("T", bound=BaseModel)
 
 _client: genai.Client | None = None
 
+# Retries for passing problems (429 rate limit, 5xx overload, timeouts): wait 1s, 3s, 6s.
+RETRY_DELAYS: tuple[float, ...] = (1, 3, 6)
+REQUEST_TIMEOUT_S = 90            # one request may take this long before we call it a timeout
+TRANSIENT_CODES = {429, 500, 502, 503, 504}
+QUOTA_MESSAGE = "Gemini free-tier quota is used up for now. Switch on Demo mode, or try again later."
+
+# Real errors go to the terminal, and the latest one is kept for the Presenter settings panel.
+log = logging.getLogger("claimkavach.gemini")
+if not log.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(asctime)s [Gemini] %(levelname)s %(message)s"))
+    log.addHandler(_handler)
+    log.setLevel(logging.INFO)
+    log.propagate = False
+
+_last_error: dict | None = None
+QUOTA_PAUSE_S = 600               # after a daily-quota error, do not call Gemini again for 10 minutes
+_quota_paused_until = 0.0
+
 
 class GeminiError(RuntimeError):
     """Raised with a user-friendly message when Gemini cannot give a valid answer."""
+
+
+def _redact(text: str) -> str:
+    """Never let the API key reach a log or the screen."""
+    key = get_api_key()
+    return text.replace(key, "[API key]") if key else text
+
+
+def _record_error(where: str, message: str) -> None:
+    global _last_error
+    message = _redact(message)[:600]
+    _last_error = {"time": datetime.now().strftime("%H:%M:%S"), "where": where, "message": message}
+    log.warning("%s: %s", where, message)
+
+
+def last_error() -> dict | None:
+    """The most recent Gemini problem: {"time", "where", "message"}, or None."""
+    return _last_error
 
 
 def _get_client() -> genai.Client:
@@ -78,48 +119,80 @@ def load_demo(name: str, schema: type[T]) -> T:
 
 
 # ---------------------------------------------------------------------------
-# Core call: structured JSON, temperature 0, validated, one retry
+# Core call: structured JSON, temperature 0, validated, retried
 # ---------------------------------------------------------------------------
-def _generate(contents: list, schema: type[T], check=None) -> T:
+def _is_transient(exc: Exception) -> bool:
+    """Rate limit (429), server overload (5xx) or timeout: worth waiting and trying again."""
+    if isinstance(exc, genai_errors.APIError):
+        return exc.code in TRANSIENT_CODES
+    name = type(exc).__name__.lower()
+    return "timeout" in name or "timed out" in str(exc).lower()
+
+
+def _is_daily_quota(exc: Exception) -> bool:
+    """The free tier's daily limit: retrying only burns more requests, so stop at once."""
+    text = str(exc)
+    return "PerDay" in text or "per day" in text.lower()
+
+
+def _generate(contents: list, schema: type[T], check=None, where: str = "Gemini call") -> T:
     """Call Gemini with a response schema and validate the answer.
 
-    `check` is an optional function that returns an error message (or None) for a
-    valid-but-wrong answer; that also triggers the single retry.
+    - 429 / 5xx / timeout: retried with back-off (RETRY_DELAYS), then a clear GeminiError.
+    - Daily quota used up, bad key, bad request: no retry.
+    - Answer not matching the schema, or failing `check` (returns an error message or None):
+      asked once more.
+    Every real error is logged to the terminal and kept for last_error().
     """
     config = types.GenerateContentConfig(
         temperature=TEMPERATURE,
         response_mime_type="application/json",
         response_schema=schema,
+        http_options=types.HttpOptions(timeout=REQUEST_TIMEOUT_S * 1000),
     )
-    last_error = "unknown error"
-    for _attempt in range(2):  # first try + one retry
+    global _quota_paused_until
+    if time.time() < _quota_paused_until:   # quota already known to be used up: no wasted request
+        raise GeminiError(QUOTA_MESSAGE)
+    bad_answers = 0
+    waits = list(RETRY_DELAYS)
+    while True:
+        started = time.monotonic()
         try:
             response = _get_client().models.generate_content(model=MODEL, contents=contents, config=config)
-            result = schema.model_validate_json(response.text)
-        except ValidationError as exc:
-            last_error = f"Gemini's answer did not match the {schema.__name__} schema ({exc.error_count()} errors)."
-            continue
+            result = schema.model_validate_json(response.text or "")
+            problem = check(result) if check else None
         except GeminiError:
             raise
-        except Exception as exc:  # network, quota, safety block, ...
-            if "RESOURCE_EXHAUSTED" in str(exc) or "429" in str(exc):
-                # Retrying would only waste quota: stop with a clear message.
-                raise GeminiError("Gemini free-tier quota is used up for now. Switch on Demo mode, "
-                                  "or try again later.") from exc
-            last_error = f"Gemini call failed: {type(exc).__name__}: {exc}"
-            continue
-        problem = check(result) if check else None
+        except ValidationError as exc:
+            problem = f"Gemini's answer did not match the {schema.__name__} schema ({exc.error_count()} errors)."
+        except Exception as exc:  # network, quota, overload, timeout, safety block, ...
+            _record_error(where, f"{type(exc).__name__}: {exc}")
+            if _is_daily_quota(exc):
+                _quota_paused_until = time.time() + QUOTA_PAUSE_S
+                raise GeminiError(QUOTA_MESSAGE) from exc
+            if _is_transient(exc) and waits:
+                delay = waits.pop(0)
+                log.info("%s: retrying in %ss", where, delay)
+                time.sleep(delay)
+                continue
+            if isinstance(exc, genai_errors.APIError) and exc.code == 429:
+                raise GeminiError(QUOTA_MESSAGE) from exc
+            raise GeminiError(f"Gemini call failed: {type(exc).__name__}") from exc
         if problem is None:
+            log.info("%s: OK in %.1fs", where, time.monotonic() - started)
             return result
-        last_error = problem
-    raise GeminiError(last_error)
+        _record_error(where, problem)
+        bad_answers += 1
+        if bad_answers >= 2:          # first answer + one more try
+            raise GeminiError(problem)
 
 
 def _extract(kind: str, data: bytes, mime_type: str, prompt: str, schema: type[T]) -> T:
     cached = _read_cache(kind, data, schema)
     if cached is not None:
         return cached
-    result = _generate([types.Part.from_bytes(data=data, mime_type=mime_type), prompt], schema)
+    result = _generate([types.Part.from_bytes(data=data, mime_type=mime_type), prompt], schema,
+                       where=f"extract_{kind}")
     _write_cache(kind, data, result)
     return result
 
@@ -146,22 +219,14 @@ def extract_bill(img_bytes: bytes, mime_type: str = "image/png") -> BillExtract:
 _RUPEE_PATTERN = re.compile(r"₹\s?\d(?:[\d,]*\d)?")
 
 
-def _money_strings(payload: object) -> set[str]:
-    """All ₹ strings inside the payload, normalised (no spaces)."""
-    return {m.replace(" ", "") for m in _RUPEE_PATTERN.findall(json.dumps(payload, ensure_ascii=False))}
+def _money_values(payload: object) -> set[int]:
+    """Every ₹ amount inside the payload as whole rupees, so "₹50,400" and "₹ 50400" count as the same."""
+    text = json.dumps(payload, ensure_ascii=False)
+    return {int(re.sub(r"\D", "", m)) for m in _RUPEE_PATTERN.findall(text)}
 
 
-def explain(
-    findings: list[Finding] | list[dict],
-    totals: dict[str, float],
-    language: str = "en",
-    context: str = "bill",
-) -> Explanation:
-    """Ask Gemini to explain engine results in plain language (en / kn / hi).
-
-    All amounts are pre-formatted with format_inr, and the answer is rejected (and
-    retried once) if it contains a rupee amount we did not give it.
-    """
+def explain_payload(findings: list[Finding] | list[dict], totals: dict[str, float]) -> str:
+    """The exact JSON Gemini sees for an explanation: amounts pre-formatted, no clause text."""
     rows = [f.model_dump() if isinstance(f, BaseModel) else dict(f) for f in findings]
     payload = {
         "totals": {k: format_inr(v) for k, v in totals.items()},
@@ -171,14 +236,55 @@ def explain(
             for row in rows
         ],
     }
-    allowed = _money_strings(payload)
-    payload_json = json.dumps(payload, ensure_ascii=False, indent=2)
+    return json.dumps(payload, ensure_ascii=False, indent=2)
 
-    cache_key = f"{language}|{context}|{payload_json}".encode("utf-8")
-    cached = _read_cache("explain", cache_key, Explanation)
+
+def scenario_hash(payload_json: str, context: str) -> str:
+    """Identifies one set of engine results; the same scenario in another language shares it."""
+    return hashlib.sha256(f"{context}|{payload_json}".encode("utf-8")).hexdigest()[:24]
+
+
+def _explain_cache_file(scenario: str, language: str) -> Path:
+    return CACHE_DIR / f"explain_{scenario}_{language}.json"
+
+
+def cached_explanation(payload_json: str, context: str, language: str) -> Explanation | None:
+    """A saved explanation for (scenario, language), or None. Never calls Gemini."""
+    path = _explain_cache_file(scenario_hash(payload_json, context), language)
+    legacy = _cache_file("explain", f"{language}|{context}|{payload_json}".encode("utf-8"))  # older file name
+    for candidate in (path, legacy):
+        if candidate.exists():
+            try:
+                result = Explanation.model_validate_json(candidate.read_text(encoding="utf-8"))
+            except ValidationError:
+                continue
+            if candidate is legacy:   # move it to the new name once
+                path.write_text(result.model_dump_json(indent=2), encoding="utf-8")
+            return result
+    return None
+
+
+def explain(
+    findings: list[Finding] | list[dict],
+    totals: dict[str, float],
+    language: str = "en",
+    context: str = "bill",
+    offline: bool = False,
+) -> Explanation:
+    """Ask Gemini to explain engine results in plain language (en / kn / hi).
+
+    Results are cached in cache/ by (scenario hash, language). offline=True (Demo mode)
+    only reads that cache and never calls Gemini. The answer is rejected (and asked
+    once more) if it contains a rupee amount we did not give it.
+    """
+    payload_json = explain_payload(findings, totals)
+    cached = cached_explanation(payload_json, context, language)
     if cached is not None:
         return cached
+    if offline:
+        raise GeminiError("This explanation is not saved for Demo mode yet. Run: python make_demo_cache.py")
 
+    allowed = _money_values(json.loads(payload_json))
     prompt = prompts.EXPLAIN_PROMPT.format(
         language_rule=prompts.LANGUAGE_RULES.get(language, prompts.LANGUAGE_RULES["en"]),
         language_code=language,
@@ -187,15 +293,15 @@ def explain(
     )
 
     def only_our_numbers(result: Explanation) -> str | None:
-        used = _money_strings(result.model_dump())
-        invented = used - allowed
+        invented = _money_values(result.model_dump()) - allowed
         if invented:
             return f"Gemini used rupee amounts we did not calculate: {sorted(invented)}"
         return None
 
-    result = _generate([prompt], Explanation, check=only_our_numbers)
+    result = _generate([prompt], Explanation, check=only_our_numbers, where=f"explain {context}/{language}")
     result.language = language
-    _write_cache("explain", cache_key, result)
+    _explain_cache_file(scenario_hash(payload_json, context), language).write_text(
+        result.model_dump_json(indent=2), encoding="utf-8")
     return result
 
 

@@ -80,7 +80,7 @@ On Windows with Smart App Control, always use `python -m ...`; the `.exe` launch
 
 ## Files
 
-`config.py` (model, paths, `format_inr`) · `models.py` (schemas) · `engine.py` (rules) · `prompts.py` + `gemini_client.py` (all Gemini calls) · `pii_shield.py` · `app.py` (UI) · `ui.py` (design tokens, stamp, room cards) · `voice_orb.py` (speaking orb) · `frame_border.py` (glowing frame) · `make_demo_cache.py` · `tests/` · `samples/` (policy PDFs, fictional tariffs and bills) · `cache/`
+`config.py` (model, paths, `format_inr`) · `models.py` (schemas) · `engine.py` (rules) · `prompts.py` + `gemini_client.py` (all Gemini calls) · `pii_shield.py` · `scenarios.py` (engine results arranged for the app and demo cache) · `speech.py` (voice, cached for offline demo) · `app.py` (UI) · `ui.py` (design tokens, stamp, room cards) · `voice_orb.py` (speaking orb) · `frame_border.py` (glowing frame) · `make_demo_cache.py` · `tests/` · `samples/` (policy PDFs, fictional tariffs and bills) · `cache/`
 
 ## Limits
 

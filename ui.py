@@ -11,7 +11,7 @@ Every text that came from Gemini or a user is HTML-escaped before it goes into H
 import html
 
 from config import format_inr
-from models import BillCheck, Finding, RoomCheck
+from models import BillCheck, Finding, LineItem, RoomCheck
 
 BG, TEXT, SOFT = "#040807", "#E8F3EE", "#C9D6CF"
 EMERALD, MINT, ROSE, ORANGE, VIOLET = "#0E9F72", "#52E5AB", "#FF6F6F", "#FF8A4C", "#C4B5FD"
@@ -23,8 +23,49 @@ _GRAIN = ("url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'
           "<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter>"
           "<rect width='100%' height='100%' filter='url(%23n)' opacity='.55'/></svg>\")")
 
+FONT_STACK = '"Geist", "Noto Sans Kannada", "Noto Sans Devanagari", "Nirmala UI", sans-serif'
+
+# Result labels in the family's language (everything else on the page stays in plain English).
+LABELS: dict[str, dict[str, str]] = {
+    "safe_choice": {"en": "Safe choice", "kn": "ಸುರಕ್ಷಿತ ಆಯ್ಕೆ", "hi": "सुरक्षित विकल्प"},
+    "best_available": {"en": "Best available", "kn": "ಲಭ್ಯವಿರುವ ಉತ್ತಮ ಆಯ್ಕೆ", "hi": "सबसे अच्छा विकल्प"},
+    "costs_more": {"en": "{room} would cost you <b>{amount}</b> more",
+                   "kn": "{room} ಆರಿಸಿದರೆ <b>{amount}</b> ಹೆಚ್ಚು ನಷ್ಟ",
+                   "hi": "{room} लेने पर <b>{amount}</b> ज़्यादा नुकसान"},
+    "you_lose": {"en": "You lose", "kn": "ನಿಮಗೆ ನಷ್ಟ", "hi": "आपका नुकसान"},
+    "covered": {"en": "Covered", "kn": "ಕವರ್ ಆಗಿದೆ", "hi": "कवर है"},
+    "claim_cut": {"en": "Claim cut", "kn": "ಕ್ಲೈಮ್ ಕಡಿತ", "hi": "क्लेम में कटौती"},
+    "a_day": {"en": "a day", "kn": "ದಿನಕ್ಕೆ", "hi": "प्रति दिन"},
+    "money_at_risk": {"en": "Money at risk: the insurer will likely cut",
+                      "kn": "ಅಪಾಯದಲ್ಲಿರುವ ಹಣ: ವಿಮಾ ಕಂಪನಿ ಕಡಿತ ಮಾಡಬಹುದು",
+                      "hi": "जोखिम में पैसा: बीमा कंपनी इतना काट सकती है"},
+    "insurer_pays": {"en": "insurer likely pays", "kn": "ವಿಮಾ ಕಂಪನಿ ಬಹುಶಃ ಪಾವತಿಸುವುದು",
+                     "hi": "बीमा कंपनी शायद देगी"},
+    "of_bill": {"en": "of a", "kn": "ಒಟ್ಟು ಬಿಲ್", "hi": "कुल बिल"},
+    "item_by_item": {"en": "Item by item", "kn": "ಪ್ರತಿ ಐಟಂ ವಿವರ", "hi": "हर मद का ब्योरा"},
+    "not_cut": {"en": "Not cut — exempt under your policy", "kn": "ಕಡಿತವಿಲ್ಲ — ನಿಮ್ಮ ಪಾಲಿಸಿಯಲ್ಲಿ ವಿನಾಯಿತಿ ಇದೆ",
+                "hi": "कटौती नहीं — आपकी पॉलिसी में छूट है"},
+    "total_at_risk": {"en": "Total money at risk", "kn": "ಒಟ್ಟು ಅಪಾಯದಲ್ಲಿರುವ ಹಣ", "hi": "कुल जोखिम में पैसा"},
+    "ask_desk": {"en": "Ask the billing desk", "kn": "ಬಿಲ್ಲಿಂಗ್ ಡೆಸ್ಕ್‌ನಲ್ಲಿ ಕೇಳಿ", "hi": "बिलिंग डेस्क से पूछें"},
+    "documents": {"en": "Documents to collect", "kn": "ಪಡೆದುಕೊಳ್ಳಬೇಕಾದ ದಾಖಲೆಗಳು", "hi": "ये दस्तावेज़ ले लें"},
+    "your_result": {"en": "Your result", "kn": "ನಿಮ್ಮ ಫಲಿತಾಂಶ", "hi": "आपका नतीजा"},
+    "tap_to_listen": {"en": "Tap to listen", "kn": "ಕೇಳಲು ಒತ್ತಿ", "hi": "सुनने के लिए दबाएँ"},
+}
+
+
+def t(key: str, lang: str = "en") -> str:
+    """Translated label; falls back to English."""
+    return LABELS[key].get(lang) or LABELS[key]["en"]
+
+
 PAGE_CSS = f"""
 <style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Kannada:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap');
+/* Kannada and Hindi letters fall back to Noto fonts everywhere, including the language pills.
+   (The theme font option accepts one URL only, so the fallbacks are set here; icons keep their own font.) */
+.stApp :is(p, span, div, label, button, input, textarea, li, h1, h2, h3, h4, summary, a, b, strong):not([data-testid="stIconMaterial"]):not([data-testid="stIconMaterial"] *) {{
+  font-family: {FONT_STACK} !important; }}
+
 /* ---- Animated aurora background (CSS only) ---- */
 .stApp {{ background: {BG}; }}
 .stApp::before {{
@@ -155,8 +196,19 @@ button[data-variant="segmented_control"][aria-checked="true"] p,
 .ck-room .rate {{ color: {SOFT}; font-size: 16px; }}
 .ck-room .lose {{ font-size: 16px; font-weight: 600; margin-top: 8px; }}
 .ck-room .amt {{ font-size: 30px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; }}
-.ck-badge {{ position: absolute; top: -14px; right: 12px; background: {MINT}; color: {BG};
-            font-size: 15px; font-weight: 700; padding: 3px 12px; border-radius: 999px; }}
+/* Kavach pick: its own header strip on top of the card, so it never covers the "Covered" ribbon. */
+.ck-badge {{ display: block; text-align: center; background: {MINT}; color: {BG}; font-size: 15px; font-weight: 700;
+            letter-spacing: .04em; padding: 5px 10px; border-radius: 16px 16px 0 0; }}
+.ck-room.pick .ck-ribbon {{ border-radius: 0; }}
+
+/* ---- Chosen photo: thumbnail and confirmation on one centred row ---- */
+.ck-picked {{ display: flex; align-items: center; gap: 16px; margin: 10px 0 4px; }}
+.ck-picked img {{ width: 96px; height: 72px; object-fit: cover; object-position: top; border-radius: 10px;
+                 border: 1px solid {LINE}; flex: none; }}
+.ck-picked .ck-ok {{ margin: 0; }}
+
+/* ---- Bill receipt: lines that are not cut ---- */
+.ck-line.kept .top .amt {{ color: #0B5D41; }}
 
 /* ---- Bill: money-at-risk meter ---- */
 .ck-hero-label {{ font-size: 18px; color: {SOFT}; }}
@@ -212,7 +264,7 @@ def note_html(text: str) -> str:
 def chip(kind: str) -> str:
     """'ai' = Written by Gemini, 'read' = Read by Gemini, 'engine' = our engine, 'plain' = no Gemini."""
     labels = {"ai": "✦ Written by Gemini", "read": "✦ Read by Gemini",
-              "engine": "▦ Calculated by our engine", "plain": "Plain summary (Gemini unavailable)"}
+              "engine": "▦ Calculated by our engine", "plain": "Quick summary"}
     css = "ai" if kind in ("ai", "read") else kind
     return f'<span class="ck-chip {css}">{labels[kind]}</span>'
 
@@ -222,13 +274,13 @@ def tags_html(words: list[str], kind: str) -> str:
     return "".join(f'<span class="ck-tag {kind}">{mark} {html.escape(w)}</span>' for w in words)
 
 
-def stamp_html(best: RoomCheck, nxt: RoomCheck | None, extra: float) -> str:
+def stamp_html(best: RoomCheck, nxt: RoomCheck | None, extra: float, lang: str = "en") -> str:
     """Mint 'SAFE CHOICE' stamp, or an orange 'BEST AVAILABLE' one if every room loses money."""
     safe = best.total_at_risk == 0
     ink, wash = (MINT, "rgba(82,229,171,.07)") if safe else (ORANGE, "rgba(255,138,76,.08)")
-    title = f"{'✓ Safe choice' if safe else '! Best available'}: {html.escape(best.category)}"
+    title = f"{'✓ ' + t('safe_choice', lang) if safe else '! ' + t('best_available', lang)}: {html.escape(best.category)}"
     if nxt is not None:
-        line = f"{html.escape(nxt.category)} would cost you <b>{format_inr(extra)}</b> more"
+        line = t("costs_more", lang).format(room=html.escape(nxt.category), amount=format_inr(extra))
     else:
         line = "The lowest cut of every room on this list"
     if not safe:
@@ -249,39 +301,42 @@ def bill_stamp_html(result: BillCheck) -> str:
             ' · ask before you pay</div></div>')
 
 
-def room_cards_html(rows: list[RoomCheck]) -> str:
+def room_cards_html(rows: list[RoomCheck], lang: str = "en") -> str:
     """One glass card per room, cheapest first; never colour alone: ✓ covered / ✗ you lose."""
     cards = []
     for r in sorted(rows, key=lambda r: r.rate_per_day):
         safe = r.total_at_risk == 0
         ribbon_style = (f"background:rgba(82,229,171,.14);color:{MINT}" if safe
                         else f"background:rgba(255,111,111,.14);color:#FF9A9A")
-        badge = '<div class="ck-badge">Kavach pick</div>' if r.recommended else ""
-        result = (f'<div class="lose" style="color:{MINT}">✓ Covered</div>'
+        badge = '<div class="ck-badge">★ Kavach pick</div>' if r.recommended else ""
+        result = (f'<div class="lose" style="color:{MINT}">✓ {t("covered", lang)}</div>'
                   f'<div class="amt" style="color:{MINT}">{format_inr(0)}</div>' if safe else
-                  f'<div class="lose" style="color:#FF9A9A">✗ You lose</div>'
+                  f'<div class="lose" style="color:#FF9A9A">✗ {t("you_lose", lang)}</div>'
                   f'<div class="amt" style="color:{ROSE}">{format_inr(r.total_at_risk)}</div>')
         cards.append(
             f'<div class="ck-room{" pick" if r.recommended else ""}">{badge}'
-            f'<div class="ck-ribbon" style="{ribbon_style}">{"Covered" if safe else "Claim cut"}</div>'
+            f'<div class="ck-ribbon" style="{ribbon_style}">{t("covered" if safe else "claim_cut", lang)}</div>'
             f'<div class="body"><div class="name">{html.escape(r.category)}</div>'
-            f'<div class="rate">{format_inr(r.rate_per_day)} a day</div>{result}</div></div>'
+            f'<div class="rate">{format_inr(r.rate_per_day)} {t("a_day", lang)}</div>{result}</div></div>'
         )
     return f'<div class="ck-rooms">{"".join(cards)}</div>'
 
 
-def bill_hero_html(total_at_risk: float, total_bill: float, payable: float) -> str:
+def bill_hero_html(total_at_risk: float, total_bill: float, payable: float, lang: str = "en") -> str:
     share = total_at_risk / total_bill if total_bill else 0.0
-    return (f'<div class="ck-hero-label">Money at risk: the insurer will likely cut</div>'
+    bill_words = (f'{share:.0%} of a <b>{format_inr(total_bill)}</b> bill' if lang == "en"
+                  else f'{share:.0%} · {t("of_bill", lang)} <b>{format_inr(total_bill)}</b>')
+    return (f'<div class="ck-hero-label">{t("money_at_risk", lang)}</div>'
             f'<div class="ck-hero-num">✗ {format_inr(total_at_risk)}</div>'
             f'<div class="ck-bar" role="img" aria-label="{share:.0%} of the bill is at risk">'
             f'<div style="width:{min(share, 1) * 100:.1f}%"></div></div>'
-            f'<div class="ck-hero-sub">{share:.0%} of a <b>{format_inr(total_bill)}</b> bill · '
-            f'insurer likely pays <b style="color:{MINT}">✓ {format_inr(payable)}</b></div>')
+            f'<div class="ck-hero-sub">{bill_words} · '
+            f'{t("insurer_pays", lang)} <b style="color:{MINT}">✓ {format_inr(payable)}</b></div>')
 
 
-def receipt_html(findings: list[Finding], total_at_risk: float) -> str:
-    """Item-by-item receipt of what will be cut, why, and what to do."""
+def receipt_html(findings: list[Finding], total_at_risk: float, kept: list[LineItem] | None = None,
+                 kept_note: str = "", lang: str = "en") -> str:
+    """Item-by-item receipt: what will be cut (biggest first), then what is not cut, then the total."""
     lines = "".join(
         f'<div class="ck-line"><div class="top"><span>{html.escape(f.item)}</span>'
         f'<span class="amt">✗ {format_inr(f.risk_amount)}</span></div>'
@@ -289,11 +344,30 @@ def receipt_html(findings: list[Finding], total_at_risk: float) -> str:
         f'<div class="fix">→ {html.escape(f.fix)}</div></div>'
         for f in sorted(findings, key=lambda f: -f.risk_amount)
     )
-    return (f'<div class="ck-receipt"><h4>Item by item</h4>{lines}'
-            f'<div class="ck-total"><span>Total money at risk</span><span>{format_inr(total_at_risk)}</span></div></div>')
+    lines += "".join(
+        f'<div class="ck-line kept"><div class="top"><span>{html.escape(i.description)}</span>'
+        f'<span class="amt">{format_inr(i.amount)}</span></div>'
+        f'<div class="fix">✓ {t("not_cut", lang)}</div>'
+        + (f'<div class="why">{html.escape(kept_note)}</div>' if kept_note else "") + '</div>'
+        for i in (kept or [])
+    )
+    return (f'<div class="ck-receipt"><h4>{t("item_by_item", lang)}</h4>{lines}'
+            f'<div class="ck-total"><span>{t("total_at_risk", lang)}</span><span>{format_inr(total_at_risk)}</span>'
+            '</div></div>')
 
 
-def scroll_to_html(anchor_id: str) -> str:
-    """Tiny script that scrolls the page to the result once (runs in a same-origin iframe)."""
-    return (f"<script>const el = window.parent.document.getElementById('{anchor_id}');"
-            "if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'});</script>")
+def picked_html(thumb_b64: str | None, text: str) -> str:
+    """Thumbnail and '✓ Sample: …' confirmation, vertically centred on one row."""
+    img = (f'<img src="data:image/png;base64,{thumb_b64}" alt="Preview of the chosen photo">'
+           if thumb_b64 else "")
+    return f'<div class="ck-picked">{img}<div class="ck-ok">✓ {html.escape(text)}</div></div>'
+
+
+def scroll_to_html(anchor_id: str, nonce: str = "") -> str:
+    """Script that scrolls the page to the result (runs in a same-origin iframe).
+
+    `nonce` changes on every check, so the script runs again after each new click.
+    """
+    return (f"<!-- {nonce} --><script>setTimeout(function () {{"
+            f"const el = window.parent.document.getElementById('{anchor_id}');"
+            "if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'});}, 350);</script>")

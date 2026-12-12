@@ -42,7 +42,7 @@ ORB_TEMPLATE = """
   @keyframes spin {{ to {{ transform: rotate(360deg); }} }}
   @keyframes breathe {{ 50% {{ transform: scale(1.04); }} }}
   @keyframes talk {{ from {{ transform: scale(1); }} to {{ transform: scale(1.12); }} }}
-  .text {{ color: #E8F3EE; font-family: Geist, Inter, system-ui, sans-serif; }}
+  .text {{ color: #E8F3EE; font-family: Geist, Inter, "Noto Sans Kannada", "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif; }}
   .state {{ font-size: 13px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #C4B5FD; }}
   .caption {{ font-size: 16px; line-height: 1.45; margin-top: 4px; }}
 </style>

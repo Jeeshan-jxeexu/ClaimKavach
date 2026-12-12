@@ -1,0 +1,10 @@
+{
+  "headline": "You may have to pay ₹53,300 from your own pocket, so please ask the hospital to move your relative to a lower-cost room right away.",
+  "explanation": "Out of the total bill of ₹1,28,200, your insurance may only pay ₹74,900. Your policy covers a room up to ₹3,000 per day, while the current room costs ₹6,000 per day. Because the room costs more than the limit, the insurer cuts half of the room charge and half of the doctor, surgery, nursing, and operation theatre fees. Insurance also does not pay for small items like the admission kit (₹1,200), registration fee (₹500), and attendant charges (₹1,200). Shifting to a room at or below ₹3,000 per day can help stop most of these cuts.",
+  "questions_to_ask_billing_desk": [
+    "Could you please shift the patient to a twin-sharing room that costs ₹3,000 per day or less?",
+    "If we move to a lower-cost room now, will you revise the surgery, doctor, and nursing charges to match that room rate?",
+    "Can you please waive or reduce the ₹1,200 admission kit, ₹500 registration fee, and ₹1,200 attendant charges since insurance does not cover them?"
+  ],
+  "language": "en"
+}
