@@ -25,7 +25,7 @@ st.set_page_config(page_title="ClaimKavach", page_icon="🛡️", layout="wide")
 
 import gemini_client  # noqa: E402
 from config import LANGUAGES, SAMPLES_DIR, format_inr  # noqa: E402
-from engine import linked_categories, next_room_cost  # noqa: E402
+from engine import eligible_rate, linked_categories, next_room_cost, savings_if_shift  # noqa: E402
 from frame_border import DANGER, framed, inject_frame_css  # noqa: E402
 from gemini_client import (  # noqa: E402
     GeminiError, explain, extract_bill, extract_policy, extract_tariff, load_demo, save_demo,
@@ -39,7 +39,7 @@ from scenarios import (  # noqa: E402
 from speech import speech_mp3  # noqa: E402
 from ui import (  # noqa: E402
     ORB_HEIGHT, PAGE_CSS, bill_hero_html, bill_stamp_html, brand_html, chip, metric_cards_html, note_html,
-    orb_html, picked_html, quick_bill_summary, quick_room_summary, receipt_html, room_cards_html, scroll_to_html,
+    orb_html, picked_html, quick_bill_summary, savings_html, share_url, quick_room_summary, receipt_html, room_cards_html, scroll_to_html,
     stamp_html, summary_rows_html, t, tags_html, title_html,
 )
 
@@ -468,6 +468,11 @@ with tab_guard:
             with st.spinner("Gemini is writing the explanation…"):
                 data_guard = get_explanation(res["items"], res["totals"], "admission")
             explanation_card(data_guard, room_fallback)
+            room_qs = list(dict.fromkeys((data_guard or {}).get("questions_to_ask_billing_desk") or []))
+            if not room_qs:
+                cap = eligible_rate(policy)
+                room_qs = ([t("room_q1", lang).format(rate=format_inr(cap))] if cap else []) + [t("room_q2", lang)]
+            st.link_button(t("share", lang), share_url(room_fallback[0], room_qs, lang), type="secondary")
 
 
 # ---------------------------------------------------------------------------
@@ -520,6 +525,10 @@ with tab_bill:
         risk_col, explain_col = st.columns(2, gap="large")
         with risk_col:
             show_html(framed(bill_hero_html(result.total_at_risk, result.total_bill, result.payable, lang), DANGER))
+            saved = savings_if_shift(policy, bill)   # engine: shift to an eligible room
+            if saved > 0:
+                show_html(savings_html(t("shift_save", lang).format(rate=format_inr(eligible_rate(policy)),
+                                                                    amount=format_inr(saved))))
             show_html(bill_stamp_html(result))       # stamp right under the meter: no empty space
             show_html(chip("engine"))
         explain_slot = explain_col.empty()
@@ -554,6 +563,8 @@ with tab_bill:
                 st.checkbox(q, key=f"ask_{choice}_{lang}_{n}")
             if not questions:
                 st.write("Nothing to ask.")
+        st.link_button(t("share", lang), share_url(quick_bill_summary(result, lang)[0], questions, lang),
+                       type="secondary")
 
 
 # ---------------------------------------------------------------------------

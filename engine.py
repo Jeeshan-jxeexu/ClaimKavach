@@ -226,6 +226,17 @@ def bill_summary(result: BillCheck) -> tuple[list[Finding], dict[str, float]]:
     return result.findings, totals
 
 
+def savings_if_shift(policy: PolicyExtract, bill: BillExtract) -> float:
+    """Rupees saved if the same stay had been in a room at the policy's eligible rate:
+    original total_at_risk minus the total_at_risk with the room rate set to the eligible rate."""
+    rate = eligible_rate(policy)
+    if rate is None or bill.room.rate_per_day <= rate:
+        return 0.0
+    shifted = bill.model_copy(update={"room": bill.room.model_copy(update={"rate_per_day": rate})})
+    saved = check_bill(policy, bill).total_at_risk - check_bill(policy, shifted).total_at_risk
+    return round(max(0.0, saved), 2)
+
+
 if __name__ == "__main__":
     # Quick demo: python engine.py
     from models import Limit, RoomOption

@@ -133,6 +133,20 @@ LABELS: dict[str, dict[str, str]] = {
     "qs_biggest": {"en": "Biggest cuts:", "kn": "ದೊಡ್ಡ ಕಡಿತಗಳು:", "hi": "सबसे बड़ी कटौतियाँ:"},
     "qs_pays": {"en": "The insurer will likely pay {amount}.", "kn": "ವಿಮಾ ಕಂಪನಿ ಬಹುಶಃ {amount} ಪಾವತಿಸುತ್ತದೆ.",
                 "hi": "बीमा कंपनी शायद {amount} देगी।"},
+    # Shift-room savings + share with family
+    "shift_save": {"en": "If you shift to a room within {rate} a day, you avoid {amount} of this cut.",
+                   "kn": "ದಿನಕ್ಕೆ {rate} ಒಳಗಿನ ಕೋಣೆಗೆ ಬದಲಾಯಿಸಿದರೆ, ಈ ಕಡಿತದಲ್ಲಿ {amount} ಉಳಿಸಬಹುದು.",
+                   "hi": "अगर आप {rate} प्रतिदिन तक के कमरे में शिफ्ट हों, तो इस कटौती में से {amount} बच जाएंगे।"},
+    "share": {"en": "Share on WhatsApp", "kn": "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ", "hi": "व्हाट्सऐप पर शेयर करें"},
+    "sh_title": {"en": "ClaimKavach result", "kn": "ClaimKavach ಫಲಿತಾಂಶ", "hi": "ClaimKavach नतीजा"},
+    "sh_ask": {"en": "Ask:", "kn": "ಕೇಳಿ:", "hi": "पूछें:"},
+    "sh_guidance": {"en": "Guidance only, not legal advice.", "kn": "ಮಾರ್ಗದರ್ಶನ ಮಾತ್ರ, ಕಾನೂನು ಸಲಹೆ ಅಲ್ಲ.",
+                    "hi": "केवल मार्गदर्शन, कानूनी सलाह नहीं।"},
+    "room_q1": {"en": "Is a room within {rate} a day free today?", "kn": "ಇಂದು ದಿನಕ್ಕೆ {rate} ಒಳಗಿನ ಕೋಣೆ ಖಾಲಿ ಇದೆಯೇ?",
+                "hi": "क्या आज {rate} प्रतिदिन तक का कमरा खाली है?"},
+    "room_q2": {"en": "Do doctor and OT charges change with the room type?",
+                "kn": "ಕೋಣೆಯ ಪ್ರಕಾರದಿಂದ ವೈದ್ಯರು ಮತ್ತು OT ಶುಲ್ಕ ಬದಲಾಗುತ್ತದೆಯೇ?",
+                "hi": "क्या कमरे के प्रकार से डॉक्टर और OT शुल्क बदलते हैं?"},
 }
 
 
@@ -219,6 +233,11 @@ button, [data-baseweb="input"], [data-baseweb="select"] > div {{ min-height: 52p
 [data-testid="stBaseButton-secondary"] {{ border-radius: 999px !important; background: transparent !important;
   border: 1.5px solid rgba(232,243,238,.45) !important; min-height: 52px !important; }}
 [data-testid="stBaseButton-secondary"]:hover {{ border-color: {MINT} !important; color: {MINT} !important; }}
+[data-testid="stBaseLinkButton-secondary"] {{ min-height: 52px; border-radius: 999px !important; background: transparent !important;
+  border: 1.5px solid rgba(232,243,238,.45) !important; font-size: 18px; font-weight: 600; }}
+[data-testid="stBaseLinkButton-secondary"]:hover {{ border-color: {MINT} !important; color: {MINT} !important; }}
+.ck-save {{ margin: 12px 0; padding: 16px 20px; border-radius: 14px; border: 1.5px solid {MINT};
+  background: rgba(52,211,153,.10); color: {MINT}; font-size: 17px; font-weight: 600; line-height: 1.5; }}
 [data-testid="stBaseButton-secondary"] p {{ font-size: 18px !important; font-weight: 600; }}
 /* Language switch (segmented control). Streamlit 1.68 marks it with data-variant + aria-checked. */
 button[data-variant="segmented_control"], [data-testid^="stBaseButton-segmented_control"] {{
@@ -585,3 +604,16 @@ a.onplay = () => b.classList.add('playing');
 a.onpause = a.onended = () => b.classList.remove('playing');
 window.addEventListener('pagehide', () => a.pause());
 </script></body></html>"""
+
+
+def savings_html(text: str) -> str:
+    """Green card under the meter: what shifting to an eligible room would avoid."""
+    return f'<div class="ck-save">✓ {html.escape(text)}</div>'
+
+
+def share_url(head: str, questions: list[str], lang: str) -> str:
+    """wa.me link with a short summary (max 5 lines) in the selected language.
+    Only engine numbers, room names and questions: never names, phones, Aadhaar or policy numbers."""
+    from urllib.parse import quote
+    lines = [t("sh_title", lang), head] + [f"{t('sh_ask', lang)} {q}" for q in questions[:2]] + [t("sh_guidance", lang)]
+    return "https://wa.me/?text=" + quote("\n".join(lines))

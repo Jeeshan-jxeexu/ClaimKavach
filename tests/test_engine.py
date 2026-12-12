@@ -10,7 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from engine import admission_guard, check_bill, eligible_rate  # noqa: E402
+from engine import admission_guard, check_bill, eligible_rate, savings_if_shift  # noqa: E402
 from models import (  # noqa: E402
     BillExtract, Limit, LineItem, PolicyExtract, RoomOption, TariffExtract,
 )
@@ -193,3 +193,8 @@ def test_consumables_covered_rescues_consumable_non_payables():
     policy = arogya().model_copy(update={"consumables_covered": True})
     result = check_bill(policy, bill_2())
     assert not any(f.item == "Gloves and masks" for f in result.findings)
+
+
+def test_savings_if_shift_bill_1():
+    # Shifting to the eligible 3,000/day room avoids room loss 12,000 + linked 38,400.
+    assert savings_if_shift(new_india(), bill_1()) == pytest.approx(50400)
