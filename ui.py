@@ -1,8 +1,9 @@
 """ClaimKavach look: page styles and small HTML pieces built from engine results.
 
-Look: near-black green (#040807) with a slow emerald aurora behind everything, frosted
-glass panels, mint (#52E5AB) for safe, rose (#FF6F6F) for loss, violet for AI.
-Geist for all type (set in .streamlit/config.toml), headings with tight tracking.
+Look (approved): near-black green (#040807) with a slow emerald aurora, frosted glass,
+mint (#52E5AB) = safe, rose (#FF6F6F) = loss, violet = AI, Geist type.
+Accessibility: 18px base, nothing under 15px, light grey (#C9D6CF) for helper text,
+48px+ targets, visible focus ring, and ✓ / ✗ text next to every colour.
 
 Every text that came from Gemini or a user is HTML-escaped before it goes into HTML.
 """
@@ -10,12 +11,12 @@ Every text that came from Gemini or a user is HTML-escaped before it goes into H
 import html
 
 from config import format_inr
-from models import RoomCheck
+from models import BillCheck, Finding, RoomCheck
 
-BG, TEXT, MUTED = "#040807", "#E8F3EE", "#9DB5AB"
+BG, TEXT, SOFT = "#040807", "#E8F3EE", "#C9D6CF"
 EMERALD, MINT, ROSE, ORANGE, VIOLET = "#0E9F72", "#52E5AB", "#FF6F6F", "#FF8A4C", "#C4B5FD"
 GLASS = "rgba(255,255,255,.045)"
-LINE = "rgba(255,255,255,.10)"
+LINE = "rgba(255,255,255,.12)"
 
 # Fine film grain (SVG noise) laid over the aurora.
 _GRAIN = ("url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'>"
@@ -45,81 +46,136 @@ PAGE_CSS = f"""
   100% {{ transform: translate(-4%, 5%) rotate(-8deg) scale(1.05); }}
 }}
 @media (prefers-reduced-motion: reduce) {{ .stApp::before {{ animation: none; }} }}
-[data-testid="stAppViewContainer"], [data-testid="stHeader"] {{ position: relative; z-index: 1; background: transparent; }}
-[data-testid="stSidebar"] {{ background: rgba(6,16,12,.72) !important; backdrop-filter: blur(18px);
+[data-testid="stAppViewContainer"] {{ position: relative; z-index: 1; background: transparent; }}
+[data-testid="stHeader"] {{ z-index: 2; background: transparent; }}  /* keep it an overlay so it takes no space */
+[data-testid="stSidebar"] {{ background: rgba(6,16,12,.78) !important; backdrop-filter: blur(18px);
                             border-right: 1px solid {LINE}; }}
 
-/* ---- Chrome and spacing ---- */
+/* ---- Page frame: one centred column, room at the bottom for the disclaimer ---- */
 #MainMenu, footer, .stAppDeployButton, [data-testid="stDecoration"] {{ display: none !important; }}
-.block-container {{ padding-top: 1rem; max-width: 1360px; }}
+.block-container, [data-testid="stMainBlockContainer"] {{ padding: 3.25rem 2rem 5rem !important; max-width: 1100px; }}
+/* Blocks that only inject CSS take no space (the CSS still applies). */
+[data-testid="stElementContainer"]:has([data-testid="stMarkdownContainer"] > style:only-child) {{ display: none; }}
 h1, h2, h3 {{ letter-spacing: -0.035em; }}
 
-/* ---- Buttons: white pill for the main action, glass pill otherwise ---- */
-[data-testid="stBaseButton-primary"] {{ background: #FFFFFF !important; color: {BG} !important; border: 0 !important;
-  border-radius: 999px !important; font-weight: 600; min-height: 48px; }}
-[data-testid="stBaseButton-primary"]:hover {{ background: #DDF7EC !important; }}
-[data-testid="stBaseButton-primary"] p {{ color: {BG} !important; }}
-[data-testid="stBaseButton-secondary"] {{ border-radius: 999px !important; background: {GLASS} !important; }}
+/* ---- Readability ---- */
+[data-testid="stWidgetLabel"] p {{ font-size: 18px !important; font-weight: 600; color: {TEXT}; }}
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {{ font-size: 16px !important; color: {SOFT} !important; }}
+[data-testid="stFileUploaderDropzoneInstructions"] span,
+[data-testid="stFileUploaderDropzoneInstructions"] small,
+[data-testid="stFileUploaderDropzoneInstructions"] div {{ color: {SOFT} !important; font-size: 15px !important; }}
+[data-testid="stFileUploaderDropzone"] {{ min-height: 96px; align-items: center; }}
+[data-testid="stAlertContainer"] p {{ color: #F4FBF8 !important; font-size: 17px; }}
+[data-testid="stExpander"] summary p {{ font-size: 18px; font-weight: 600; }}
+[data-testid="stMetricLabel"] p {{ font-size: 16px !important; color: {SOFT} !important; }}
 
-/* ---- Tabs ---- */
-.stTabs [data-baseweb="tab-list"] {{ gap: 6px; }}
-.stTabs [data-baseweb="tab"] p {{ font-size: 1.05rem; font-weight: 500; }}
-.stTabs [data-baseweb="tab-highlight"] {{ background-color: {MINT}; height: 3px; }}
+/* ---- Big targets ---- */
+button, [data-baseweb="input"], [data-baseweb="select"] > div {{ min-height: 48px; }}
+[data-testid="stBaseButton-primary"] {{ background: {MINT} !important; color: {BG} !important; border: 0 !important;
+  border-radius: 999px !important; min-height: 56px !important; }}
+[data-testid="stBaseButton-primary"] p {{ color: {BG} !important; font-size: 20px !important; font-weight: 700; }}
+[data-testid="stBaseButton-primary"]:hover {{ background: #7CF0C2 !important; }}
+[data-testid="stBaseButton-secondary"] {{ border-radius: 999px !important; background: {GLASS} !important;
+  border: 1px solid rgba(255,255,255,.28) !important; min-height: 56px !important; }}
+[data-testid="stBaseButton-secondary"] p {{ font-size: 18px !important; font-weight: 600; }}
+/* Language switch (segmented control). Streamlit 1.68 marks it with data-variant + aria-checked. */
+button[data-variant="segmented_control"], [data-testid^="stBaseButton-segmented_control"] {{
+  min-height: 48px !important; padding: 0 14px !important; }}
+button[data-variant="segmented_control"] p, [data-testid^="stBaseButton-segmented_control"] p {{
+  font-size: 18px !important; font-weight: 600; white-space: nowrap; }}
+button[data-variant="segmented_control"][aria-checked="true"],
+[data-testid="stBaseButton-segmented_controlActive"] {{ background: {MINT} !important; border-color: {MINT} !important; }}
+button[data-variant="segmented_control"][aria-checked="true"] p,
+[data-testid="stBaseButton-segmented_controlActive"] p {{ color: {BG} !important; }}
+*:focus-visible {{ outline: 2px solid {MINT} !important; outline-offset: 2px; }}
 
-/* ---- Header pills ---- */
-.ck-nav {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }}
-.ck-pill {{ display: inline-flex; align-items: center; gap: 12px; padding: 10px 22px 10px 16px; border-radius: 999px;
+/* ---- Tabs: big, plain words ---- */
+/* Wrap instead of scrolling so all three tabs stay visible at 125% zoom. */
+.stTabs [role="tablist"], .stTabs [data-baseweb="tab-list"] {{ gap: 4px 6px; flex-wrap: wrap; overflow: visible !important; }}
+.stTabs [role="tab"], .stTabs [data-baseweb="tab"] {{ min-height: 52px; padding: 0 8px; display: flex; align-items: center; }}
+.stTabs [role="tab"] p, .stTabs [data-baseweb="tab"] p {{ font-size: 20px !important; font-weight: 600; white-space: nowrap; }}
+.stTabs [role="tab"][aria-selected="true"] {{ box-shadow: inset 0 -4px 0 {MINT}; }}
+.stTabs [role="tab"][aria-selected="true"] p {{ color: {MINT} !important; }}
+.stTabs [data-baseweb="tab-highlight"] {{ background-color: {MINT}; height: 4px; }}
+
+/* ---- Header pill and compact hero ---- */
+.ck-pill {{ display: inline-flex; align-items: center; gap: 12px; padding: 8px 22px 8px 14px; border-radius: 999px;
            background: rgba(255,255,255,.06); border: 1px solid {LINE}; backdrop-filter: blur(14px); }}
 .ck-pill .name {{ font-size: 1.25rem; font-weight: 600; letter-spacing: -0.03em; color: {TEXT}; }}
-.ck-pill .sub {{ font-size: .95rem; color: {MUTED}; }}
-/* ---- Hero ---- */
-.ck-hero {{ text-align: center; padding: 34px 12px 18px; }}
-.ck-hero h1 {{ font-size: clamp(2.1rem, 4.6vw, 3.7rem); font-weight: 500; line-height: 1.08;
-              letter-spacing: -0.045em; color: #F4FBF8; margin: 0 auto; max-width: 920px; padding: 0; }}
+.ck-pill .sub {{ font-size: 16px; color: {SOFT}; white-space: nowrap; }}
+.ck-pill .name {{ white-space: nowrap; }}
+.ck-hero {{ text-align: center; padding: 6px 12px 12px; max-height: 160px; }}
+.ck-hero h1 {{ font-size: clamp(28px, 3.2vw, 44px); font-weight: 500; line-height: 1.1;
+              letter-spacing: -0.045em; color: #F4FBF8; margin: 0 auto; padding: 0; }}
 .ck-hero h1 span {{ background: linear-gradient(90deg, #F4FBF8, {MINT}); -webkit-background-clip: text;
                    background-clip: text; color: transparent; }}
-.ck-hero p {{ font-size: 1.08rem; line-height: 1.6; color: #C9DBD3; max-width: 620px; margin: 16px auto 0; }}
+.ck-hero p {{ font-size: 17px; line-height: 1.5; color: {SOFT}; max-width: 640px; margin: 8px auto 0; }}
+
+/* ---- Step headers ---- */
+.ck-step {{ display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }}
+.ck-num {{ flex: none; width: 42px; height: 42px; border-radius: 50%; background: {MINT}; color: {BG};
+          font-weight: 700; font-size: 20px; display: flex; align-items: center; justify-content: center; }}
+.ck-step-title {{ font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: {TEXT}; }}
+.ck-step-help {{ font-size: 16px; color: {SOFT}; margin: 4px 0 8px 56px; }}
+.ck-ok {{ color: {MINT}; font-weight: 600; font-size: 17px; }}
+.ck-note {{ border: 1px dashed rgba(255,255,255,.28); border-radius: 18px; padding: 28px 20px; text-align: center;
+           color: {SOFT}; font-size: 18px; background: rgba(255,255,255,.03); margin: 8px 0 16px; }}
+.ck-result-title {{ font-size: 28px; font-weight: 600; letter-spacing: -0.03em; color: {TEXT}; margin: 18px 0 4px; }}
 
 /* ---- Chips ---- */
-.ck-chip {{ display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 12px;
-           font-size: .82rem; font-weight: 600; }}
+.ck-chip {{ display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 12px;
+           font-size: 15px; font-weight: 600; }}
 .ck-chip.ai {{ background: rgba(167,139,250,.14); color: {VIOLET}; border: 1px solid rgba(196,181,253,.28); }}
 .ck-chip.engine {{ background: rgba(82,229,171,.12); color: {MINT}; border: 1px solid rgba(82,229,171,.28); }}
-.ck-chip.plain {{ background: rgba(255,255,255,.06); color: {MUTED}; border: 1px solid {LINE}; }}
+.ck-chip.plain {{ background: rgba(255,255,255,.06); color: {SOFT}; border: 1px solid {LINE}; }}
+.ck-tag {{ display: inline-block; margin: 4px 6px 4px 0; padding: 8px 16px; border-radius: 999px; font-size: 17px;
+          font-weight: 600; }}
+.ck-tag.safe {{ background: rgba(82,229,171,.12); color: {MINT}; border: 1px solid rgba(82,229,171,.35); }}
+.ck-tag.cut {{ background: rgba(255,111,111,.10); color: #FF9A9A; border: 1px solid rgba(255,111,111,.35); }}
 
 /* ---- Verdict stamp ---- */
 .ck-stamp {{ display: inline-block; transform: rotate(-1.5deg); margin: 8px 0 18px 6px; padding: 12px 24px;
             border: 3px double var(--ink); border-radius: 12px; color: var(--ink); background: var(--wash);
             box-shadow: 0 0 40px var(--wash); }}
-.ck-stamp .big {{ font-size: 1.9rem; font-weight: 600; letter-spacing: -0.02em; text-transform: uppercase; line-height: 1.15; }}
-.ck-stamp .small {{ font-size: 1.05rem; font-weight: 500; color: {TEXT}; margin-top: 4px; }}
-.ck-stamp .small b {{ color: {ROSE}; font-size: 1.2rem; }}
+.ck-stamp .big {{ font-size: 30px; font-weight: 600; letter-spacing: -0.02em; text-transform: uppercase; line-height: 1.15; }}
+.ck-stamp .small {{ font-size: 18px; font-weight: 500; color: {TEXT}; margin-top: 4px; }}
+.ck-stamp .small b {{ color: #FF9A9A; font-size: 20px; }}
 
 /* ---- Room cards (frosted glass) ---- */
-.ck-rooms {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px;
-            padding-top: 14px; margin-bottom: 10px; }}
+.ck-rooms {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px;
+            padding-top: 14px; margin-bottom: 14px; }}
 .ck-room {{ position: relative; background: {GLASS}; border: 1px solid {LINE}; border-radius: 18px;
            backdrop-filter: blur(12px); }}
-.ck-room.pick {{ border: 1px solid {MINT}; transform: translateY(-8px);
+.ck-room.pick {{ border: 2px solid {MINT}; transform: translateY(-8px);
                 box-shadow: 0 0 0 1px rgba(82,229,171,.35), 0 14px 40px rgba(14,159,114,.35); }}
-.ck-ribbon {{ font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+.ck-ribbon {{ font-size: 15px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
              padding: 6px 14px; border-radius: 17px 17px 0 0; }}
 .ck-room .body {{ padding: 12px 14px 14px; }}
-.ck-room .name {{ font-weight: 600; font-size: 1rem; line-height: 1.3; color: {TEXT}; }}
-.ck-room .rate {{ color: {MUTED}; font-size: .92rem; }}
-.ck-room .amt {{ font-size: 1.75rem; font-weight: 600; letter-spacing: -0.03em; margin-top: 6px; line-height: 1.1;
-                white-space: nowrap; }}
-.ck-room .lose {{ font-size: .82rem; color: {MUTED}; }}
-.ck-badge {{ position: absolute; top: -13px; right: 12px; background: {MINT}; color: {BG};
-            font-size: .75rem; font-weight: 700; padding: 3px 11px; border-radius: 999px; }}
+.ck-room .name {{ font-weight: 600; font-size: 18px; line-height: 1.3; color: {TEXT}; }}
+.ck-room .rate {{ color: {SOFT}; font-size: 16px; }}
+.ck-room .lose {{ font-size: 16px; font-weight: 600; margin-top: 8px; }}
+.ck-room .amt {{ font-size: 30px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; }}
+.ck-badge {{ position: absolute; top: -14px; right: 12px; background: {MINT}; color: {BG};
+            font-size: 15px; font-weight: 700; padding: 3px 12px; border-radius: 999px; }}
 
-/* ---- Bill hero ---- */
-.ck-hero-label {{ font-size: 1rem; color: {MUTED}; }}
-.ck-hero-num {{ font-size: 3.4rem; font-weight: 600; letter-spacing: -0.045em; color: {ROSE}; line-height: 1.05; }}
-.ck-bar {{ height: 8px; background: rgba(255,255,255,.08); border-radius: 999px; overflow: hidden; margin: 14px 0 8px; }}
+/* ---- Bill: money-at-risk meter ---- */
+.ck-hero-label {{ font-size: 18px; color: {SOFT}; }}
+.ck-hero-num {{ font-size: 56px; font-weight: 600; letter-spacing: -0.045em; color: {ROSE}; line-height: 1.05; }}
+.ck-bar {{ height: 12px; background: rgba(255,255,255,.10); border-radius: 999px; overflow: hidden; margin: 14px 0 8px; }}
 .ck-bar > div {{ height: 100%; background: linear-gradient(90deg, {ORANGE}, {ROSE}); border-radius: 999px; }}
-.ck-hero-sub {{ font-size: 1rem; color: #C9DBD3; }}
-.ck-hero-sub b {{ color: {TEXT}; font-size: 1.1rem; }}
+.ck-hero-sub {{ font-size: 18px; color: {SOFT}; }}
+.ck-hero-sub b {{ color: {TEXT}; }}
+
+/* ---- Bill: receipt of findings (light paper for strong contrast) ---- */
+.ck-receipt {{ background: #F3F7F4; color: #0B1512; border-radius: 16px; padding: 18px 22px; margin: 6px 0 18px; }}
+.ck-receipt h4 {{ margin: 0 0 8px; font-size: 20px; color: #0B1512; letter-spacing: -0.02em; }}
+.ck-line {{ border-top: 1px dashed #B9C8C0; padding: 12px 0; }}
+.ck-line .top {{ display: flex; justify-content: space-between; gap: 16px; font-size: 18px; font-weight: 600; }}
+.ck-line .top .amt {{ color: #B42318; white-space: nowrap; }}
+.ck-line .why {{ font-size: 16px; color: #33443D; margin-top: 4px; }}
+.ck-line .fix {{ font-size: 16px; color: #0B5D41; font-weight: 600; margin-top: 4px; }}
+.ck-total {{ border-top: 2px solid #0B1512; padding-top: 12px; display: flex; justify-content: space-between;
+            font-size: 20px; font-weight: 700; }}
 </style>
 """
 
@@ -132,16 +188,25 @@ LOGO_SVG = (
 )
 
 
-def header_html() -> str:
-    """Frosted pill nav and a short hero."""
-    return (
-        f'<div class="ck-nav"><div class="ck-pill">{LOGO_SVG}<span class="name">ClaimKavach</span>'
-        f'<span class="sub">Health-claim shield</span></div>'
-        f'<div class="ck-pill"><span class="sub">Stops the claim cut at the admission desk</span></div></div>'
-        '<div class="ck-hero"><h1>Will your insurer <span>cut this claim?</span></h1>'
-        '<p>Photograph a room tariff or a hospital bill. Gemini reads it, our engine does the maths, '
-        'and every rupee links back to its policy clause.</p></div>'
-    )
+def brand_html() -> str:
+    return (f'<div class="ck-pill">{LOGO_SVG}<span class="name">ClaimKavach</span>'
+            f'<span class="sub">Health-claim shield</span></div>')
+
+
+def hero_html() -> str:
+    return ('<div class="ck-hero"><h1>Will the insurer <span>cut your claim?</span></h1>'
+            '<p>Take a photo of the hospital\'s room price list or bill. We show the money at risk, '
+            'why, and what to ask, in your language.</p></div>')
+
+
+def step_html(number: int, title: str, helper: str = "") -> str:
+    help_line = f'<div class="ck-step-help">{helper}</div>' if helper else ""
+    return (f'<div class="ck-step"><div class="ck-num" aria-hidden="true">{number}</div>'
+            f'<div class="ck-step-title">Step {number} · {title}</div></div>{help_line}')
+
+
+def note_html(text: str) -> str:
+    return f'<div class="ck-note">{text}</div>'
 
 
 def chip(kind: str) -> str:
@@ -152,44 +217,83 @@ def chip(kind: str) -> str:
     return f'<span class="ck-chip {css}">{labels[kind]}</span>'
 
 
+def tags_html(words: list[str], kind: str) -> str:
+    mark = "✓" if kind == "safe" else "✗"
+    return "".join(f'<span class="ck-tag {kind}">{mark} {html.escape(w)}</span>' for w in words)
+
+
 def stamp_html(best: RoomCheck, nxt: RoomCheck | None, extra: float) -> str:
     """Mint 'SAFE CHOICE' stamp, or an orange 'BEST AVAILABLE' one if every room loses money."""
     safe = best.total_at_risk == 0
     ink, wash = (MINT, "rgba(82,229,171,.07)") if safe else (ORANGE, "rgba(255,138,76,.08)")
-    title = f"{'Safe choice' if safe else 'Best available'}: {html.escape(best.category)}"
+    title = f"{'✓ Safe choice' if safe else '! Best available'}: {html.escape(best.category)}"
     if nxt is not None:
         line = f"{html.escape(nxt.category)} would cost you <b>{format_inr(extra)}</b> more"
     else:
-        line = "The lowest cut of every room on this tariff"
+        line = "The lowest cut of every room on this list"
     if not safe:
         line += f" · this room still loses {format_inr(best.total_at_risk)}"
     return (f'<div class="ck-stamp" style="--ink:{ink};--wash:{wash}">'
             f'<div class="big">{title}</div><div class="small">{line}</div></div>')
 
 
+def bill_stamp_html(result: BillCheck) -> str:
+    if result.total_at_risk == 0:
+        return (f'<div class="ck-stamp" style="--ink:{MINT};--wash:rgba(82,229,171,.07)">'
+                '<div class="big">✓ Nothing should be cut</div>'
+                '<div class="small">This bill looks fully payable under your policy</div></div>')
+    biggest = max(result.findings, key=lambda f: f.risk_amount)
+    return (f'<div class="ck-stamp" style="--ink:{ROSE};--wash:rgba(255,111,111,.07)">'
+            f'<div class="big">✗ Insurer will cut {len(result.findings)} items</div>'
+            f'<div class="small">Biggest: {html.escape(biggest.item)} <b>{format_inr(biggest.risk_amount)}</b>'
+            ' · ask before you pay</div></div>')
+
+
 def room_cards_html(rows: list[RoomCheck]) -> str:
-    """One glass card per room, cheapest first; the recommended room glows with a 'Kavach pick' badge."""
+    """One glass card per room, cheapest first; never colour alone: ✓ covered / ✗ you lose."""
     cards = []
     for r in sorted(rows, key=lambda r: r.rate_per_day):
         safe = r.total_at_risk == 0
         ribbon_style = (f"background:rgba(82,229,171,.14);color:{MINT}" if safe
-                        else f"background:rgba(255,111,111,.14);color:{ROSE}")
+                        else f"background:rgba(255,111,111,.14);color:#FF9A9A")
         badge = '<div class="ck-badge">Kavach pick</div>' if r.recommended else ""
+        result = (f'<div class="lose" style="color:{MINT}">✓ Covered</div>'
+                  f'<div class="amt" style="color:{MINT}">{format_inr(0)}</div>' if safe else
+                  f'<div class="lose" style="color:#FF9A9A">✗ You lose</div>'
+                  f'<div class="amt" style="color:{ROSE}">{format_inr(r.total_at_risk)}</div>')
         cards.append(
             f'<div class="ck-room{" pick" if r.recommended else ""}">{badge}'
             f'<div class="ck-ribbon" style="{ribbon_style}">{"Covered" if safe else "Claim cut"}</div>'
             f'<div class="body"><div class="name">{html.escape(r.category)}</div>'
-            f'<div class="rate">{format_inr(r.rate_per_day)}/day</div>'
-            f'<div class="amt" style="color:{MINT if safe else ROSE}">{format_inr(r.total_at_risk)}</div>'
-            f'<div class="lose">you lose</div></div></div>'
+            f'<div class="rate">{format_inr(r.rate_per_day)} a day</div>{result}</div></div>'
         )
     return f'<div class="ck-rooms">{"".join(cards)}</div>'
 
 
 def bill_hero_html(total_at_risk: float, total_bill: float, payable: float) -> str:
     share = total_at_risk / total_bill if total_bill else 0.0
-    return (f'<div class="ck-hero-label">Likely to be cut by the insurer</div>'
-            f'<div class="ck-hero-num">{format_inr(total_at_risk)}</div>'
-            f'<div class="ck-bar"><div style="width:{min(share, 1) * 100:.1f}%"></div></div>'
+    return (f'<div class="ck-hero-label">Money at risk: the insurer will likely cut</div>'
+            f'<div class="ck-hero-num">✗ {format_inr(total_at_risk)}</div>'
+            f'<div class="ck-bar" role="img" aria-label="{share:.0%} of the bill is at risk">'
+            f'<div style="width:{min(share, 1) * 100:.1f}%"></div></div>'
             f'<div class="ck-hero-sub">{share:.0%} of a <b>{format_inr(total_bill)}</b> bill · '
-            f'insurer likely pays <b style="color:{MINT}">{format_inr(payable)}</b></div>')
+            f'insurer likely pays <b style="color:{MINT}">✓ {format_inr(payable)}</b></div>')
+
+
+def receipt_html(findings: list[Finding], total_at_risk: float) -> str:
+    """Item-by-item receipt of what will be cut, why, and what to do."""
+    lines = "".join(
+        f'<div class="ck-line"><div class="top"><span>{html.escape(f.item)}</span>'
+        f'<span class="amt">✗ {format_inr(f.risk_amount)}</span></div>'
+        f'<div class="why">{html.escape(f.reason)}</div>'
+        f'<div class="fix">→ {html.escape(f.fix)}</div></div>'
+        for f in sorted(findings, key=lambda f: -f.risk_amount)
+    )
+    return (f'<div class="ck-receipt"><h4>Item by item</h4>{lines}'
+            f'<div class="ck-total"><span>Total money at risk</span><span>{format_inr(total_at_risk)}</span></div></div>')
+
+
+def scroll_to_html(anchor_id: str) -> str:
+    """Tiny script that scrolls the page to the result once (runs in a same-origin iframe)."""
+    return (f"<script>const el = window.parent.document.getElementById('{anchor_id}');"
+            "if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'});</script>")

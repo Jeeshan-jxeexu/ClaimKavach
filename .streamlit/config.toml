@@ -14,7 +14,7 @@ violetColor = "#A78BFA"
 font = "Geist:https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap"
 headingFont = "Geist:https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&display=swap"
 headingFontWeights = 500
-baseFontSize = 17
+baseFontSize = 18
 baseRadius = "14px"
 showWidgetBorder = true
 
