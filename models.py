@@ -1,4 +1,4 @@
-"""Pydantic v2 schemas shared by every part of ClaimKavach.
+﻿"""Pydantic v2 schemas shared by every part of ClaimKavach.
 
 The *Extract models are what Gemini must return (they are passed as response_schema).
 Finding / BillCheck / RoomCheck are produced only by our own rules engine.
@@ -114,7 +114,7 @@ class RoomCheck(BaseModel):
     room_loss: float
     linked_loss: float               # proportionate deduction on doctor/OT/nursing etc.
     copay: float                     # unavoidable, shown for information only
-    total_at_risk: float             # avoidable loss = room_loss + linked_loss
+    total_at_risk: float             # avoidable loss = room + linked + non-payable (no co-pay)
     recommended: bool = False
 
 
