@@ -94,7 +94,7 @@ On Windows with Smart App Control, always use `python -m ...`; the `.exe` launch
 
 | Person | Role | Files |
 |---|---|---|
-| _(add name)_ | Gemini calls, prompts, schema validation, Kannada/Hindi explanation | `gemini_client.py`, `prompts.py` |
-| _(add name)_ | Streamlit UI: upload screens, ₹-at-risk meter, findings, language switch | `app.py`, `ui.py` |
-| _(add name)_ | Rules engine and its tests | `engine.py`, `tests/` |
-| _(add name)_ | PII Shield, sample documents, README, demo script | `pii_shield.py`, `README.md`, `samples/` |
+| _(Jeeshan D Silva)_ | Gemini calls, prompts, schema validation, Kannada/Hindi explanation | `gemini_client.py`, `prompts.py` |
+| _(Dhruva v)_ | Streamlit UI: upload screens, ₹-at-risk meter, findings, language switch | `app.py`, `ui.py` |
+| _(Sinchana Hegde)_ | Rules engine and its tests | `engine.py`, `tests/` |
+| _(Khalifa Mohammed Faran)_ | PII Shield, sample documents, README, demo script | `pii_shield.py`, `README.md`, `samples/` |
