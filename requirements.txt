@@ -8,3 +8,4 @@ streamlit==1.68.0
 pandas==2.3.3
 gTTS==2.5.4
 pypdfium2==5.15.2
+anthropic==2.20.0

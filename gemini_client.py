@@ -23,7 +23,7 @@ from google.genai import errors as genai_errors
 from google.genai import types
 from pydantic import BaseModel, ValidationError
 
-import prompts
+import claude_client
 from config import CACHE_DIR, LANGUAGE_NAMES, MODEL, TEMPERATURE, format_inr, get_api_key
 from models import BillExtract, Explanation, Finding, PolicyExtract, TariffExtract
 
@@ -136,6 +136,35 @@ def _is_daily_quota(exc: Exception) -> bool:
 
 
 def _generate(contents: list, schema: type[T], check=None, where: str = "Gemini call") -> T:
+    """Gemini first; if it fails and ANTHROPIC_API_KEY is set, the same request goes to Claude (backup)."""
+    global _last_reader
+    try:
+        result = _generate_gemini(contents, schema, check, where)
+        _last_reader = "Gemini"
+        return result
+    except GeminiError as gemini_exc:
+        if not claude_client.available():
+            raise
+        log.warning("%s: Gemini failed (%s), trying the backup", where, gemini_exc)
+        parts = [p if isinstance(p, str) else (p.inline_data.data, p.inline_data.mime_type) for p in contents]
+        try:
+            result = claude_client.generate(parts, schema, check, where)
+        except claude_client.ClaudeError as backup_exc:
+            _record_error(where, f"Backup: {backup_exc}")
+            raise GeminiError(f"{gemini_exc} Backup also failed: {backup_exc}") from backup_exc
+        _last_reader = "Claude (backup)"
+        return result
+
+
+_last_reader = "Gemini"
+
+
+def last_reader() -> str:
+    """Which model answered the most recent request: 'Gemini' or 'Claude (backup)'."""
+    return _last_reader
+
+
+def _generate_gemini(contents: list, schema: type[T], check=None, where: str = "Gemini call") -> T:
     """Call Gemini with a response schema and validate the answer.
 
     - 429 / 5xx / timeout: retried with back-off (RETRY_DELAYS), then a clear GeminiError.

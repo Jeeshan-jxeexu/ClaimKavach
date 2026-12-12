@@ -28,6 +28,15 @@ def get_api_key() -> str | None:
     return os.getenv("GEMINI_API_KEY")
 
 
+# Backup reader: Claude is used only when a Gemini call fails (quota, outage, bad answer).
+CLAUDE_MODEL = "claude-opus-5-5"
+
+
+def get_claude_key() -> str | None:
+    """Return the Anthropic API key (backup) from the environment, or None if it is missing."""
+    return os.getenv("ANTHROPIC_API_KEY")
+
+
 # ---------------------------------------------------------------------------
 # OCR (used by pii_shield.py)
 # ---------------------------------------------------------------------------
