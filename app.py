@@ -6,6 +6,7 @@ Flow: upload -> PII Shield -> Gemini reads -> schema check -> rules engine -> Ge
 Gemini never calculates: every rupee number on screen comes from engine.py.
 """
 
+import html
 import io
 import json
 
@@ -24,7 +25,10 @@ from gemini_client import (  # noqa: E402
 )
 from models import BillExtract, LineItem, PolicyExtract, RoomCheck, TariffExtract  # noqa: E402
 from pii_shield import shield_image_bytes  # noqa: E402
+from frame_border import DANGER, SAFE, framed, inject_frame_css  # noqa: E402
 from voice_orb import render_voice_orb  # noqa: E402
+
+inject_frame_css()
 
 GREEN, RED = "#1a7f37", "#cf222e"
 
@@ -298,18 +302,18 @@ with tab_guard:
             rows = admission_guard(policy, tariff, int(days), est_items)
             best, nxt, extra = next_room_cost(rows)
 
+            # Room names come from Gemini's reading of a photo: escape them before using HTML.
+            best_name = html.escape(best.category)
             if nxt is not None:
-                second_line = f"{nxt.category} would cost you <b>{format_inr(extra)}</b> more."
+                second_line = f"{html.escape(nxt.category)} would cost you <b>{format_inr(extra)}</b> more."
             else:
                 second_line = "It has the lowest cut of all rooms on this tariff."
             at_risk_line = ("" if best.total_at_risk == 0 else
                             f"<div>Even this room: {format_inr(best.total_at_risk)} may be cut.</div>")
-            st.markdown(
-                f"""<div style="background:#e6f4ea;border:2px solid {GREEN};border-radius:14px;padding:18px 22px;">
-                <div style="font-size:1.7rem;font-weight:700;color:{GREEN}">Choose {best.category}</div>
-                <div style="font-size:1.15rem">{second_line}</div>{at_risk_line}</div>""",
-                unsafe_allow_html=True,
-            )
+            st.markdown(framed(
+                f'<div style="font-size:1.7rem;font-weight:700;color:{GREEN}">Choose {best_name}</div>'
+                f'<div style="font-size:1.15rem">{second_line}</div>{at_risk_line}',
+                SAFE, background="#e6f4ea"), unsafe_allow_html=True)
             st.write("")
             gemini_badge()
             st.caption(f"Rooms read from: {tariff.hospital_name or doc['source']}")
@@ -367,11 +371,11 @@ with tab_bill:
 
         engine_badge()
         big, m1, m2 = st.columns([2, 1, 1])
-        big.markdown(
-            f"""<div style="font-size:1rem;color:#57606a">Likely to be cut by the insurer</div>
-            <div style="font-size:3rem;font-weight:800;color:{RED};line-height:1.1">{format_inr(result.total_at_risk)}</div>""",
-            unsafe_allow_html=True,
-        )
+        big.markdown(framed(
+            f'<div style="font-size:1rem;color:#57606a">Likely to be cut by the insurer</div>'
+            f'<div style="font-size:3rem;font-weight:800;color:{RED};line-height:1.1">'
+            f'{format_inr(result.total_at_risk)}</div>',
+            DANGER), unsafe_allow_html=True)
         m1.metric("Total bill", format_inr(result.total_bill))
         m2.metric("Likely payable by insurer", format_inr(result.payable))
         st.progress(min(share, 1.0), text=f"{share:.0%} of this bill is at risk")
