@@ -1,0 +1,9 @@
+google-genai==3.9.0
+pillow==13.0.0
+pydantic==2.14.4
+pytesseract==0.3.13
+pytest==9.2.0
+python-dotenv==1.2.4
+streamlit==1.68.0
+pandas==2.3.3
+gTTS==2.5.4
