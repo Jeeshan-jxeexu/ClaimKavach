@@ -23,7 +23,7 @@ st.set_page_config(page_title="ClaimKavach", page_icon="🛡️", layout="wide")
 
 import gemini_client  # noqa: E402
 from config import LANGUAGES, SAMPLES_DIR, format_inr  # noqa: E402
-from engine import eligible_rate, linked_categories, next_room_cost  # noqa: E402
+from engine import linked_categories, next_room_cost  # noqa: E402
 from frame_border import DANGER, framed, inject_frame_css  # noqa: E402
 from gemini_client import (  # noqa: E402
     GeminiError, explain, extract_bill, extract_policy, extract_tariff, load_demo, save_demo,
@@ -36,8 +36,8 @@ from scenarios import (  # noqa: E402
 )
 from speech import speech_mp3  # noqa: E402
 from ui import (  # noqa: E402
-    PAGE_CSS, bill_hero_html, bill_stamp_html, brand_html, chip, hero_html, note_html, picked_html,
-    receipt_html, room_cards_html, scroll_to_html, stamp_html, step_html, t, tags_html,
+    PAGE_CSS, bill_hero_html, bill_stamp_html, brand_html, chip, metric_cards_html, note_html, picked_html,
+    receipt_html, room_cards_html, scroll_to_html, stamp_html, summary_rows_html, t, tags_html, title_html,
 )
 from voice_orb import render_voice_orb  # noqa: E402
 
@@ -162,23 +162,26 @@ def explanation_card(data: dict | None, fallback_headline: str, fallback_text: s
             speak(f"{fallback_headline} {fallback_text}", "en")
 
 
-def describe_limit(policy: PolicyExtract, which: str = "room", short: bool = False) -> str:
-    """'2% of sum insured = ₹6,000, capped at ₹5,000 a day' (short: '₹5,000 a day')."""
+def limit_parts(policy: PolicyExtract, which: str = "room") -> tuple[str, str, bool]:
+    """(amount, small caption, is per day) for a room or ICU limit, e.g.
+    ('₹5,000', '2% of sum insured = ₹6,000 a day, capped at ₹5,000', True)."""
     limit: Limit = policy.room_rent_limit if which == "room" else policy.icu_limit
-    a_day = " a day"  # no-break: keep "a day" with the amount
     if limit.type == "percent_of_si" and limit.value is not None:
         rate = (policy.sum_insured or 0) * limit.value / 100
-        capped = limit.max_per_day is not None and limit.max_per_day < rate
-        if short:
-            return f"{format_inr(limit.max_per_day if capped else rate)}{a_day}"
-        if capped:
-            return f"{limit.value:g}% of sum insured = {format_inr(rate)}, capped at {format_inr(limit.max_per_day)}{a_day}"
-        return f"{limit.value:g}% of sum insured = {format_inr(rate)}{a_day}"
+        if limit.max_per_day is not None and limit.max_per_day < rate:
+            return (format_inr(limit.max_per_day),
+                    f"{limit.value:g}% of sum insured = {format_inr(rate)} a day, capped at {format_inr(limit.max_per_day)}",
+                    True)
+        return format_inr(rate), f"{limit.value:g}% of sum insured a day", True
     if limit.type == "fixed_amount":
-        return f"{format_inr(limit.value)}{a_day}"
+        return format_inr(limit.value), "Fixed amount a day", True
     if limit.type == "category":
-        return str(limit.category_name)
-    return "No limit"
+        return str(limit.category_name), "Room type allowed", False
+    return "No limit", "Any room is paid", False
+
+
+def per_day(amount: str, daily: bool) -> str:
+    return f"{amount} a day" if daily else amount   # no-break: keep "a day" with the amount
 
 
 # ---------------------------------------------------------------------------
@@ -218,15 +221,18 @@ def pick_source(kind: str, uploaded) -> tuple[str | None, bytes | None, str]:
     return None, None, ""
 
 
-def source_step(kind: str, sample_label: str) -> tuple[str | None, bytes | None]:
-    """Step 1 body: upload a photo OR use the sample, then the thumbnail and a clear confirmation."""
-    up_col, sample_col = st.columns(2, gap="medium")
-    uploaded = up_col.file_uploader("📷 Upload a photo", type=["png", "jpg", "jpeg"], key=f"{kind}_upload")
-    sample_col.markdown("**Or try it first**")
-    sample_col.button(sample_label, key=f"{kind}_sample_btn", width="stretch", on_click=use_sample, args=(kind,))
+def source_step(kind: str, title: str) -> tuple[str | None, bytes | None]:
+    """'Use sample' and Upload side by side, then one slim line: 40px thumbnail + '✓ Sample: …'."""
+    show_html(f'<div class="ck-label">{title}</div>')
+    sample_col, up_col = st.columns(2, gap="small")
+    sample_col.button("Use sample", key=f"{kind}_sample_btn", width="stretch", on_click=use_sample, args=(kind,))
+    uploaded = up_col.file_uploader(f"Upload a photo of the {kind}", type=["png", "jpg", "jpeg"],
+                                    key=f"{kind}_upload", label_visibility="collapsed")
     source, data, label = pick_source(kind, uploaded)
     if source:
         show_html(picked_html(thumbnail_b64(data), label))
+    else:
+        st.caption("Use the sample, or upload a clear phone photo.")
     return source, data
 
 
@@ -234,7 +240,7 @@ def read_document(kind: str, what: str, source: str | None, data: bytes | None, 
     """PII Shield -> Gemini (or the saved demo result). Returns (model, images) or None with a plain error."""
     st.session_state.pop(f"{kind}_error", None)
     if source is None:
-        st.session_state[f"{kind}_error"] = f"First add a photo in Step 1, or press 'Use sample {what}'."
+        st.session_state[f"{kind}_error"] = f"First add a photo in Step 1, or press 'Use sample'."
         return None
     try:
         masked_png, original, masked, method = shield(data)
@@ -248,13 +254,13 @@ def read_document(kind: str, what: str, source: str | None, data: bytes | None, 
         if "quota" in str(err).lower():
             st.session_state[f"{kind}_error"] = (
                 f"We couldn't read this photo right now: the reading service reached today's limit. "
-                f"Press 'Use sample {what}', or turn on Demo mode in Presenter settings.")
+                f"Press 'Use sample', or turn on Demo mode in Presenter settings.")
         else:
             st.session_state[f"{kind}_error"] = (
-                f"We couldn't read this photo. Try a clearer photo, or press 'Use sample {what}'.")
+                f"We couldn't read this photo. Try a clearer photo, or press 'Use sample'.")
     except Exception as exc:
         log.warning("Reading %s failed: %s: %s", kind, type(exc).__name__, exc)
-        st.session_state[f"{kind}_error"] = f"We couldn't read this photo. Try a clearer photo, or press 'Use sample {what}'."
+        st.session_state[f"{kind}_error"] = f"We couldn't read this photo. Try a clearer photo, or press 'Use sample'."
     return None
 
 
@@ -305,21 +311,23 @@ def get_policy(choice: str, uploaded) -> PolicyExtract | None:
 show_html(PAGE_CSS)
 inject_frame_css()
 
-brand_col, lang_col = st.columns([5, 4], vertical_alignment="center")
+# One slim header row: logo + name | the question | language pills.
+brand_col, title_col, lang_col = st.columns([2.2, 4.4, 3], vertical_alignment="center")
 with brand_col:
     show_html(brand_html())
+with title_col:
+    show_html(title_html())
 with lang_col, st.container(horizontal_alignment="right"):
     language_label = st.segmented_control("Language", list(LANGUAGES), default="English", key="lang",
                                           label_visibility="collapsed") or "English"
 lang = LANGUAGES[language_label]
-show_html(hero_html())
 
 # Presenter toggles live at the bottom of the sidebar but are needed earlier: read them from state.
 demo_mode = st.session_state.get("demo_mode", False)
 show_seen = st.session_state.get("show_seen", True)
 
 with st.sidebar:
-    st.markdown("## Step 0 · Your policy")
+    st.markdown("## Your policy")
     choice = st.selectbox("Which policy do you have?", [*DEMO_POLICIES, UPLOAD_POLICY], key="policy_choice",
                           on_change=clear_results)
     uploaded_policy = None
@@ -335,10 +343,14 @@ with st.sidebar:
         policy = policy.model_copy(update={"sum_insured": float(si)})
         with st.container(border=True):
             st.markdown(f"**{policy.product_name or 'Your policy'}**")
-            st.markdown(f"Sum insured: **{format_inr(policy.sum_insured)}**  \n"
-                        f"Room limit: **{describe_limit(policy)}**  \n"
-                        f"ICU limit: **{describe_limit(policy, 'icu')}**  \n"
-                        f"Co-pay: **{policy.copay_percent:g}%**")
+            room_amt, room_cap, room_daily = limit_parts(policy)
+            icu_amt, icu_cap, icu_daily = limit_parts(policy, "icu")
+            show_html(summary_rows_html([
+                ("Sum insured", format_inr(policy.sum_insured), ""),
+                ("Room rent", per_day(room_amt, room_daily), room_cap),
+                ("ICU", per_day(icu_amt, icu_daily), icu_cap),
+                ("Co-pay", f"{policy.copay_percent:g}%", ""),
+            ]))
             show_html(chip("read"))
         with st.expander("Change sum insured"):
             st.number_input("Sum insured (₹)", min_value=50000, step=50000, value=int(si), key=si_key)
@@ -354,39 +366,34 @@ with st.sidebar:
             gemini_error_slot = st.empty()   # filled at the very end, after this run's Gemini calls
 
 if policy is None:
-    show_html(note_html("Start with Step 0: choose your policy in the left panel."))
+    show_html(note_html("Start here: choose your policy in the left panel."))
     st.stop()
 
 demo_name = DEMO_POLICIES[choice][0] if choice in DEMO_POLICIES else None
 sample = DEMO_SAMPLES.get(demo_name, "sri_varuna")
-tab_guard, tab_bill, tab_xray = st.tabs(["🛏️ Before admission: choose a room", "🧾 During stay: check my bill",
-                                         "📜 My policy, explained"])
+tab_guard, tab_bill, tab_xray = st.tabs(["Choose a room", "Check my bill", "My policy"])
 
 
 # ---------------------------------------------------------------------------
 # Before admission: which room keeps the claim whole?
 # ---------------------------------------------------------------------------
 with tab_guard:
+    # One card, one row: price list | days | doctor/OT/nursing | medicines/tests, then the button.
     with st.container(border=True):
-        show_html(step_html(1, "Add the room price list (tariff)",
-                            "A clear phone photo of the hospital's room rate chart."))
-        src, data = source_step("tariff", "Use sample tariff")
+        c1, c2, c3, c4 = st.columns([3, 1, 2, 2], gap="medium")
+        with c1:
+            src, data = source_step("tariff", "Room price list")
+        days = c2.number_input("Days", min_value=1, max_value=60, value=DEFAULT_DAYS, step=1)
+        c2.caption(f"= {int(days)} {'day' if days == 1 else 'days'}")
+        est_linked = c3.number_input("Doctor, OT, nursing (₹)", min_value=0, step=1000, value=DEFAULT_LINKED)
+        c3.caption(f"= {format_inr(est_linked)} · hospital estimate")
+        est_meds = c4.number_input("Medicines, tests (₹)", min_value=0, step=1000, value=DEFAULT_MEDS)
+        c4.caption(f"= {format_inr(est_meds)} · hospital estimate")
 
-    with st.container(border=True):
-        show_html(step_html(2, "Check the details", "Ask the hospital for its cost estimate. Defaults are typical."))
-        c1, c2, c3 = st.columns(3)
-        days = c1.number_input("Days in hospital", min_value=1, max_value=60, value=DEFAULT_DAYS, step=1)
-        c1.caption(f"= {int(days)} {'day' if days == 1 else 'days'}")
-        est_linked = c2.number_input("Doctor, OT, nursing estimate (₹)", min_value=0, step=1000, value=DEFAULT_LINKED)
-        c2.caption(f"= {format_inr(est_linked)}")
-        est_meds = c3.number_input("Medicines and tests estimate (₹)", min_value=0, step=1000, value=DEFAULT_MEDS)
-        c3.caption(f"= {format_inr(est_meds)}")
-
-    tariff_sig = (choice, si, int(days), est_linked, est_meds)
-    with st.container(border=True):
-        show_html(step_html(3, "See which room is safe"))
-        st.button("Check all rooms →", type="primary", width="stretch", key="check_tariff",
-                  on_click=request_check, args=("tariff",))
+        tariff_sig = (choice, si, int(days), est_linked, est_meds)
+        _, btn_col = st.columns([5, 2])
+        btn_col.button("Check all rooms →", type="primary", width="stretch", key="check_tariff",
+                       on_click=request_check, args=("tariff",))
         if st.session_state.pop("run_tariff", False):
             read = read_document("tariff", "tariff", src, data, TariffExtract, extract_tariff)
             if read is not None:
@@ -398,13 +405,13 @@ with tab_guard:
                     st.session_state["scroll_tariff"] = str(time.time())
                 else:
                     st.session_state["tariff_error"] = ("We couldn't find room prices in this photo. "
-                                                        "Try a clearer photo, or press 'Use sample tariff'.")
+                                                        "Try a clearer photo, or press 'Use sample'.")
         if st.session_state.get("tariff_error"):
             st.error(st.session_state["tariff_error"])
 
     res = st.session_state.get("tariff_result")
     if res is None:
-        show_html(note_html("Your result will appear here after Step 3."))
+        show_html(note_html("Your result will appear here after you press “Check all rooms →”."))
     elif res["sig"] != tariff_sig:
         show_html(note_html("You changed the details. Press “Check all rooms →” again to update your result."))
     else:
@@ -437,7 +444,7 @@ with tab_guard:
                 "Total you lose": format_inr(r.total_at_risk),
             } for r in rows]), hide_index=True, width="stretch")
         if show_seen and res.get("original") is not None:
-            with st.expander("What Gemini saw"):
+            with st.expander("See what Gemini sees (privacy)"):
                 masked_pair(res["original"], res["masked"], res["method"])
 
         with explain_slot.container():
@@ -450,22 +457,19 @@ with tab_guard:
 # During stay: what will be cut from this bill?
 # ---------------------------------------------------------------------------
 with tab_bill:
-    step = 1
-    with st.container(border=True):
-        show_html(step_html(step, "Add the hospital bill", "A clear phone photo of the interim or final bill."))
-        bill_src, bill_data = source_step("bill", "Use sample bill")
-
-    # Steps are laid out in order, but the Check button is drawn first (before the slower
-    # PII preview), so a click right after a policy change is never lost.
-    review_box = st.container(border=True) if show_seen else None
-    check_box = st.container(border=True)
-    check_step = step + (2 if show_seen else 1)
+    # One card: the bill photo, then the Check button. The slower PII preview is drawn after
+    # the button, so a click right after a policy change is never lost.
     bill_sig = (choice, si)
-
-    with check_box:
-        show_html(step_html(check_step, "See what the insurer will cut"))
-        st.button("Check this bill →", type="primary", width="stretch", key="check_bill",
-                  on_click=request_check, args=("bill",))
+    with st.container(border=True):
+        b1, b2 = st.columns([3, 5], gap="medium")
+        with b1:
+            bill_src, bill_data = source_step("bill", "Hospital bill")
+        b2.markdown('<div class="ck-label">Privacy</div>', unsafe_allow_html=True)
+        b2.caption("Name, phone, Aadhaar and ID numbers are blacked out on this computer before anything "
+                   "is sent to Gemini.")
+        _, btn_col = st.columns([5, 2])
+        btn_col.button("Check this bill →", type="primary", width="stretch", key="check_bill",
+                       on_click=request_check, args=("bill",))
         if st.session_state.pop("run_bill", False):
             read = read_document("bill", "bill", bill_src, bill_data, BillExtract, extract_bill)
             if read is not None:
@@ -477,22 +481,17 @@ with tab_bill:
         if st.session_state.get("bill_error"):
             st.error(st.session_state["bill_error"])
 
-    if review_box is not None:
-        with review_box:
-            show_html(step_html(step + 1, "Review what Gemini will see",
-                                "Name, phone, Aadhaar and ID numbers are blacked out before anything is sent."))
-            if bill_src is None:
-                st.caption("Add the bill in Step 1 first.")
-            else:
-                try:
-                    _, original, masked, method = shield(bill_data)
-                    masked_pair(original, masked, method)
-                except Exception:
-                    st.caption("This photo cannot be opened. Try another photo.")
+    if show_seen and bill_src is not None:
+        with st.expander("See what Gemini sees (privacy)"):
+            try:
+                _, original, masked, method = shield(bill_data)
+                masked_pair(original, masked, method)
+            except Exception:
+                st.caption("This photo cannot be opened. Try another photo.")
 
     bill_res = st.session_state.get("bill_result")
     if bill_res is None:
-        show_html(note_html(f"Your result will appear here after Step {check_step}."))
+        show_html(note_html("Your result will appear here after you press “Check this bill →”."))
     elif bill_res["sig"] != bill_sig:
         show_html(note_html("You changed the sum insured. Press “Check this bill →” again to update your result."))
     else:
@@ -500,9 +499,12 @@ with tab_bill:
         bill: BillExtract = bill_res["model"]
         result = bill_res["result"]
 
-        # 1. Big money at risk  2. Gemini headline + voice  3. stamp  4. item by item  5. questions  6. documents
-        show_html(framed(bill_hero_html(result.total_at_risk, result.total_bill, result.payable, lang), DANGER))
-        explain_slot = st.empty()
+        # Row 1: big money at risk | Gemini explanation + voice. Then stamp + item by item.
+        # Then "Ask the billing desk" | "Documents" side by side.
+        risk_col, explain_col = st.columns(2, gap="large")
+        with risk_col:
+            show_html(framed(bill_hero_html(result.total_at_risk, result.total_bill, result.payable, lang), DANGER))
+        explain_slot = explain_col.empty()
         show_html(bill_stamp_html(result))
         show_html(chip("engine"))
         kept = exempt_items(policy, bill)
@@ -510,11 +512,14 @@ with tab_bill:
                      + (f"; the {policy.copay_percent:g}% co-pay still applies." if policy.copay_percent else "."))
         if result.findings or kept:
             show_html(receipt_html(result.findings, result.total_at_risk, kept, kept_note, lang))
-        questions_slot = st.empty()
-        if bill.missing_documents:
-            with st.container(border=True):
-                st.markdown(f"### {t('documents', lang)}")
+        ask_col, docs_col = st.columns(2, gap="large")
+        questions_slot = ask_col.empty()
+        with docs_col.container(border=True):
+            st.markdown(f"### {t('documents', lang)}")
+            if bill.missing_documents:
                 st.markdown("\n".join(f"- {d}" for d in bill.missing_documents))
+            else:
+                st.write("No missing documents listed on this bill.")
         with st.expander("Why? Show the policy clauses"):
             for f in result.findings:
                 st.markdown(f"**{f.item}**: {format_inr(f.risk_amount)}")
@@ -544,12 +549,14 @@ with tab_bill:
 # ---------------------------------------------------------------------------
 with tab_xray:
     show_html(chip("read"))
-    c1, c2, c3, c4 = st.columns(4)
-    room_rate = eligible_rate(policy)
-    c1.metric("Sum insured", format_inr(policy.sum_insured), border=True)
-    c2.metric("Room rent a day", format_inr(room_rate) if room_rate else "No limit", border=True)
-    c3.metric("ICU", describe_limit(policy, "icu", short=True), border=True)
-    c4.metric("Co-pay", f"{policy.copay_percent:g}%", border=True)
+    room_amt, room_cap, _ = limit_parts(policy)
+    icu_amt, icu_cap, _ = limit_parts(policy, "icu")
+    show_html(metric_cards_html([
+        ("Sum insured", format_inr(policy.sum_insured), "Change it in the left panel"),
+        ("Room rent", room_amt, room_cap),
+        ("ICU", icu_amt, icu_cap),
+        ("Co-pay", f"{policy.copay_percent:g}%", "of every claim" if policy.copay_percent else "No co-pay"),
+    ]))
 
     with st.container(border=True):
         st.markdown("### Not cut by room deduction")
